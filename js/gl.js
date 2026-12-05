@@ -296,6 +296,8 @@ async function heroScene(hero) {
     const sk = clamp(kick, -60, 60); kick = 0;
     // táctil: sin cursor que mirar, el vidrio se exhibe solo, girando despacio para enseñar volumen y brillos
     const show = FINE || RM ? 0 : 1;
+    // al bajar, en táctil el vidrio apenas gira ni se desplaza: acompaña, no se mueve de golpe
+    const SPK = show ? 0.3 : 1;
     objs.forEach((o) => {
       const b = o.base, k = 1 + o.i * 0.35;
       let ox = 0, oy = 0, lx = 0, ly = 0, prox = 0;
@@ -312,7 +314,7 @@ async function heroScene(hero) {
         // con ratón el empujón tiene tope: pasar rápido no lo dispara, solo lo mece
         o.sv += clamp(vx, -VMAX, VMAX) * prox * dt * 1.6 * IMP; o.tv += -clamp(vy, -VMAX, VMAX) * prox * dt * 0.9 * IMP;
       }
-      if (show && sk) o.sv += sk * 0.012 * (o.i ? -1 : 1);
+      if (show && sk) o.sv += sk * 0.0025 * (o.i ? -1 : 1);
       // muelle amortiguado hacia la posición de reposo (más suelto en táctil, para que el giro luzca)
       const kS = show ? 9 : 10, kD = show ? 2.2 : 5.2;
       o.sv += (-o.spin * kS - o.sv * kD) * dt; o.spin += o.sv * dt;
@@ -323,13 +325,13 @@ async function heroScene(hero) {
       o.cur.rx = lerp(o.cur.rx, (-ly * 0.42 * prox + py * 0.18) * AMP, SR);
       o.cur.ry = lerp(o.cur.ry, (lx * 0.62 * prox + px * 0.28) * AMP, SR);
       const fl = RM ? 0 : Math.sin(t * 0.75 + o.ph) * (show ? 0.06 : 0.04) * b.s, fx = RM ? 0 : Math.cos(t * 0.52 + o.ph) * 0.018 * b.s;
-      o.m.position.set(b.x + o.cur.x + fx, b.y + o.cur.y + fl + sp * b.h2 * 0.22 * k, b.z);
+      o.m.position.set(b.x + o.cur.x + fx, b.y + o.cur.y + fl + sp * b.h2 * 0.22 * k * SPK, b.z);
       const s = b.s * (0.55 + 0.45 * intro) * (1 + prox * 0.035) * (1 + show * 0.025 * Math.sin(t * 0.9 + o.ph));
       o.m.scale.setScalar(s);
       o.m.rotation.set(
         b.rx + o.cur.rx + o.tilt + (RM ? 0 : Math.sin(t * 0.5 + o.ph) * (0.06 + show * 0.12)),
-        b.ry + o.cur.ry + o.spin + (1 - intro) * 1.6 + sp * 0.9 * k + show * Math.sin(t * 0.42 + o.ph) * 0.32,
-        b.rz + (RM ? 0 : Math.sin(t * 0.4 + o.ph) * 0.05) - sp * 0.35 * k - o.spin * 0.12
+        b.ry + o.cur.ry + o.spin + (1 - intro) * 1.6 + sp * 0.9 * k * SPK + show * Math.sin(t * 0.42 + o.ph) * 0.32,
+        b.rz + (RM ? 0 : Math.sin(t * 0.4 + o.ph) * 0.05) - sp * 0.35 * k * SPK - o.spin * 0.12
       );
       const pz = cam.position.z / (cam.position.z - o.m.position.z);
       o.sh.position.set(o.m.position.x * pz + s * 0.07, o.m.position.y * pz - s * 0.11, 0.01);
@@ -579,14 +581,14 @@ function tapeScene(sec) {
   const tipV = new THREE.Vector3();
   function frame() {
     const r = sec.getBoundingClientRect();
-    // móvil: sin fijar la sección; el metro se queda arriba mientras se leen los pasos y se estira
-    // a medida que cada paso cruza la línea de lectura (no hay forma de saltarse ninguno)
+    // móvil: sin fijar nada; el metro se estira mientras cruza la pantalla y luego los pasos,
+    // todos abiertos, se encienden al llegar a la línea de lectura (no hay forma de saltarse ninguno)
     const line = innerHeight * 0.62;
     let p;
-    if (mob) { const lr = list.getBoundingClientRect(), last = items[items.length - 1].offsetHeight; p = clamp((line - lr.top) / Math.max(1, lr.height - last * 0.6), 0, 1); }
+    if (mob) { const cr = cv.getBoundingClientRect(); p = clamp((innerHeight * 0.92 - cr.top) / (innerHeight * 0.62), 0, 1); }
     else p = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
     if (RM) p = 1;
-    const e = mob ? p : ease(clamp(p / 0.86, 0, 1));
+    const e = ease(clamp(p / 0.86, 0, 1));
     const target = lerp(Lmin, Lmax, e);
     const prev = L;
     L = RM ? target : lerp(L, target, 0.14);
