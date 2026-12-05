@@ -118,25 +118,30 @@ function visible(el, cb) {
 async function heroScene(hero) {
   const cv = hero.querySelector(".hero-cv");
   const h1 = hero.querySelector(".hero-h, .lh");
-  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+  const intro = hero.querySelector(".hero-intro");
+  // lienzo transparente encima del titular: el texto que se ve es el de la página (nítido a cualquier
+  // resolución) y el lienzo solo pinta el vidrio, que refracta una copia del titular
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0xffffff, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xffffff);
   scene.environment = studioEnv(renderer, true);
 
   const cam = new THREE.PerspectiveCamera(22, 1, 0.1, 100);
   cam.position.set(0, 0, 14);
 
-  // titular dibujado en una textura: el vidrio lo refracta
+  // copia del titular en una textura: solo existe para la refracción (pasada de transmisión);
+  // en la pasada principal no pinta color, así que fuera del vidrio se ve el texto real
   const tc = document.createElement("canvas"), ctx = tc.getContext("2d");
   const tex = new THREE.CanvasTexture(tc);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  plane.onBeforeRender = (r) => { plane.material.colorWrite = r.getRenderTarget() !== null; };
   scene.add(plane);
 
   try { await document.fonts.load('700 100px "InterD"'); } catch (e) {}
@@ -190,8 +195,9 @@ async function heroScene(hero) {
 
   function drawText() {
     const r = hero.getBoundingClientRect();
-    const s = Math.min(window.devicePixelRatio || 1, 2);
-    const cw = Math.min(4096, Math.round(r.width * s)), ch = Math.min(4096, Math.round(r.height * s));
+    // escala uniforme con tope de 4096 px: si solo se recortara el ancho, la parte de abajo quedaría vacía (negra)
+    const s = Math.min(window.devicePixelRatio || 1, 2, 4096 / r.width, 4096 / r.height);
+    const cw = Math.round(r.width * s), ch = Math.round(r.height * s);
     tc.width = cw; tc.height = ch;
     const k = cw / r.width;
     ctx.setTransform(k, 0, 0, k, 0, 0);
@@ -224,6 +230,17 @@ async function heroScene(hero) {
     const [vw, vh] = viewSize(cam, cam.position.z);
     plane.scale.set(vw, vh, 1);
     lay = W / H > 1.05 ? LAY.wide : LAY.tall;
+    // en vertical (móvil, tableta) los símbolos viven en el hueco entre el titular y la frase:
+    // el grande pisa un poco el titular (para que se vea la refracción) y nunca toca la frase
+    if (lay === LAY.tall && intro && h1) {
+      const hr = h1.getBoundingClientRect(), ir = intro.getBoundingClientRect();
+      const top = hr.bottom - r.top, band = Math.max(120, ir.top - r.top - top);
+      const big = Math.min(band * 0.74, W * 0.86), small = Math.min(band * 0.26, hr.height * 0.85);
+      lay = [
+        { x: 0.54, y: (top + band * 0.38) / H, h: big / H, rz: -0.36, ry: 0.22, rx: 0.08, z: 1.6 },
+        { x: 0.86, y: (hr.top - r.top + hr.height * 0.3) / H, h: small / H, rz: 0.14, ry: -0.28, rx: -0.06, z: 2.2 }
+      ];
+    }
     objs.forEach((o) => {
       const L = lay[o.i], d = cam.position.z - L.z, [w2, h2] = viewSize(cam, d);
       o.base = { x: (L.x - 0.5) * w2, y: (0.5 - L.y) * h2, z: L.z, s: L.h * h2, rz: L.rz, ry: L.ry, rx: L.rx, w2, h2 };
@@ -233,14 +250,31 @@ async function heroScene(hero) {
 
   // cursor: posición, y velocidad para dar impulso a los símbolos cercanos
   let px = 0, py = 0, tpx = 0, tpy = 0, hasPtr = false, vx = 0, vy = 0, lastE = 0;
-  if (FINE) window.addEventListener("pointermove", (e) => {
+  const track = (e) => {
     const r = hero.getBoundingClientRect();
     const nx = ((e.clientX - r.left) / r.width) * 2 - 1, ny = ((e.clientY - r.top) / r.height) * 2 - 1;
     const now = performance.now(), dt = Math.max(8, now - lastE) / 1000;
     if (now - lastE < 120) { vx = lerp(vx, clamp((nx - tpx) / dt, -4, 4), 0.35); vy = lerp(vy, clamp((ny - tpy) / dt, -4, 4), 0.35); }
     lastE = now; tpx = nx; tpy = ny;
     hasPtr = e.clientY > r.top && e.clientY < r.bottom;
-  }, { passive: true });
+  };
+  if (FINE) window.addEventListener("pointermove", track, { passive: true });
+  // pantallas táctiles: el dedo hace de cursor, un toque hace girar el símbolo y el scroll lo empuja
+  let lastY = window.scrollY, kick = 0, touchT = 0;
+  if (!FINE) {
+    hero.addEventListener("pointerdown", (e) => {
+      lastE = 0; track(e); touchT = performance.now();
+      const r = hero.getBoundingClientRect(), nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+      objs.forEach((o) => { o.sv += (nx < (o.base ? o.base.x / (o.base.w2 / 2) : 0) ? -1 : 1) * 3.2; o.tv += 0.8; });
+    }, { passive: true });
+    hero.addEventListener("pointermove", (e) => { track(e); touchT = performance.now(); }, { passive: true });
+    const release = () => { hasPtr = false; };
+    hero.addEventListener("pointerup", release, { passive: true });
+    hero.addEventListener("pointercancel", release, { passive: true });
+    window.addEventListener("scroll", () => { const y = window.scrollY; kick += y - lastY; lastY = y; }, { passive: true });
+  }
+  // con ratón, menos recorrido: el símbolo acompaña al cursor sin sobreactuar
+  const AMP = FINE ? 0.5 : 1;
 
   const t0 = performance.now();
   let tPrev = t0;
@@ -251,6 +285,11 @@ async function heroScene(hero) {
     const sp = clamp(-r.top / Math.max(1, r.height), 0, 1);
     px = lerp(px, tpx, 0.08); py = lerp(py, tpy, 0.08);
     vx *= 0.9; vy *= 0.9;
+    if (!FINE && hasPtr && now - touchT > 900) hasPtr = false;
+    // táctil: la velocidad del scroll da un empujón de giro (con tope, para que no se desboque)
+    const sk = clamp(kick, -60, 60); kick = 0;
+    // táctil: sin cursor que mirar, el vidrio se exhibe solo, girando despacio para enseñar volumen y brillos
+    const show = FINE || RM ? 0 : 1;
     objs.forEach((o) => {
       const b = o.base, k = 1 + o.i * 0.35;
       let ox = 0, oy = 0, lx = 0, ly = 0, prox = 0;
@@ -260,26 +299,29 @@ async function heroScene(hero) {
         const reach = Math.max(b.s * 1.5, b.h2 * 0.42);
         prox = Math.exp(-Math.pow(dist / reach, 2));
         const R = reach * 0.8;
-        if (dist < R) { const f = Math.pow(1 - dist / R, 2) * b.s * 0.24; ox = (dx / (dist || 1)) * f; oy = (dy / (dist || 1)) * f; }
+        if (dist < R) { const f = Math.pow(1 - dist / R, 2) * b.s * 0.24 * AMP; ox = (dx / (dist || 1)) * f; oy = (dy / (dist || 1)) * f; }
         // mira hacia el cursor
         lx = clamp(-dx / reach, -1, 1); ly = clamp(-dy / reach, -1, 1);
         // impulso: al pasar rápido cerca, gira y luego vuelve con un rebote suave
-        o.sv += vx * prox * dt * 1.6; o.tv += -vy * prox * dt * 0.9;
+        o.sv += vx * prox * dt * 1.6 * AMP; o.tv += -vy * prox * dt * 0.9 * AMP;
       }
-      // muelle amortiguado hacia la posición de reposo
-      o.sv += (-o.spin * 14 - o.sv * 3.2) * dt; o.spin += o.sv * dt;
-      o.tv += (-o.tilt * 14 - o.tv * 3.2) * dt; o.tilt += o.tv * dt;
-      o.spin = clamp(o.spin, -0.7, 0.7); o.tilt = clamp(o.tilt, -0.4, 0.4);
+      if (show && sk) o.sv += sk * 0.012 * (o.i ? -1 : 1);
+      // muelle amortiguado hacia la posición de reposo (más suelto en táctil, para que el giro luzca)
+      const kS = show ? 9 : 14, kD = show ? 2.2 : 3.2;
+      o.sv += (-o.spin * kS - o.sv * kD) * dt; o.spin += o.sv * dt;
+      o.tv += (-o.tilt * kS - o.tv * kD) * dt; o.tilt += o.tv * dt;
+      const lim = FINE ? 0.4 : 0.9;
+      o.spin = clamp(o.spin, -lim, lim); o.tilt = clamp(o.tilt, -lim * 0.5, lim * 0.5);
       o.cur.x = lerp(o.cur.x, ox, 0.09); o.cur.y = lerp(o.cur.y, oy, 0.09);
-      o.cur.rx = lerp(o.cur.rx, -ly * 0.42 * prox + py * 0.18, 0.07);
-      o.cur.ry = lerp(o.cur.ry, lx * 0.62 * prox + px * 0.28, 0.07);
-      const fl = RM ? 0 : Math.sin(t * 0.75 + o.ph) * 0.04 * b.s, fx = RM ? 0 : Math.cos(t * 0.52 + o.ph) * 0.018 * b.s;
+      o.cur.rx = lerp(o.cur.rx, (-ly * 0.42 * prox + py * 0.18) * AMP, 0.07);
+      o.cur.ry = lerp(o.cur.ry, (lx * 0.62 * prox + px * 0.28) * AMP, 0.07);
+      const fl = RM ? 0 : Math.sin(t * 0.75 + o.ph) * (show ? 0.06 : 0.04) * b.s, fx = RM ? 0 : Math.cos(t * 0.52 + o.ph) * 0.018 * b.s;
       o.m.position.set(b.x + o.cur.x + fx, b.y + o.cur.y + fl + sp * b.h2 * 0.22 * k, b.z);
-      const s = b.s * (0.55 + 0.45 * intro) * (1 + prox * 0.035);
+      const s = b.s * (0.55 + 0.45 * intro) * (1 + prox * 0.035) * (1 + show * 0.025 * Math.sin(t * 0.9 + o.ph));
       o.m.scale.setScalar(s);
       o.m.rotation.set(
-        b.rx + o.cur.rx + o.tilt + (RM ? 0 : Math.sin(t * 0.5 + o.ph) * 0.06),
-        b.ry + o.cur.ry + o.spin + (1 - intro) * 1.6 + sp * 0.9 * k,
+        b.rx + o.cur.rx + o.tilt + (RM ? 0 : Math.sin(t * 0.5 + o.ph) * (0.06 + show * 0.12)),
+        b.ry + o.cur.ry + o.spin + (1 - intro) * 1.6 + sp * 0.9 * k + show * Math.sin(t * 0.42 + o.ph) * 0.32,
         b.rz + (RM ? 0 : Math.sin(t * 0.4 + o.ph) * 0.05) - sp * 0.35 * k - o.spin * 0.12
       );
       const pz = cam.position.z / (cam.position.z - o.m.position.z);
@@ -530,8 +572,14 @@ function tapeScene(sec) {
   const tipV = new THREE.Vector3();
   function frame() {
     const r = sec.getBoundingClientRect();
-    const p = RM ? 1 : clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
-    const e = ease(clamp(p / 0.86, 0, 1));
+    // móvil: sin fijar la sección; el metro se queda arriba mientras se leen los pasos y se estira
+    // a medida que cada paso cruza la línea de lectura (no hay forma de saltarse ninguno)
+    const line = innerHeight * 0.62;
+    let p;
+    if (mob) { const lr = list.getBoundingClientRect(), last = items[items.length - 1].offsetHeight; p = clamp((line - lr.top) / Math.max(1, lr.height - last * 0.6), 0, 1); }
+    else p = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
+    if (RM) p = 1;
+    const e = mob ? p : ease(clamp(p / 0.86, 0, 1));
     const target = lerp(Lmin, Lmax, e);
     const prev = L;
     L = RM ? target : lerp(L, target, 0.14);
@@ -551,7 +599,7 @@ function tapeScene(sec) {
     let cur = -1;
     items.forEach((li, i) => {
       let on;
-      if (mob) on = p / 0.9 >= i / 4 + 0.03 || i === 0;
+      if (mob) on = i === 0 || li.getBoundingClientRect().top < line;
       else { const lr = li.getBoundingClientRect(); on = tipX >= lr.left + lr.width * 0.12; }
       if (RM) on = true;
       li.classList.toggle("on", on);

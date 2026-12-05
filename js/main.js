@@ -95,6 +95,34 @@
     el.addEventListener("pointerleave", function () { tx = ty = 0; go(); });
   });
 
+  // ── tarjetas en táctil: sin cursor, el foco y el giro los mueve el scroll ──
+  // al cruzar la tarjeta el centro de la pantalla se enciende, el foco rojo la recorre y se inclina un poco
+  var tcards = $$("[data-tilt]");
+  if (!FINE && !RM && tcards.length) {
+    tcards.forEach(function (el) { el.classList.add("tc"); });
+    var cRaf = 0;
+    var cTick = function () {
+      cRaf = 0;
+      var vh = window.innerHeight;
+      tcards.forEach(function (el, i) {
+        var r = el.getBoundingClientRect();
+        // q: 0 cuando la tarjeta asoma por abajo, 1 cuando sale por arriba
+        var q = clamp((vh - r.top) / (vh + r.height), 0, 1);
+        var mid = (r.top + r.height / 2) / vh;
+        var lit = mid > 0.18 && mid < 0.82;
+        el.classList.toggle("lit", lit);
+        var gx = 50 + Math.sin(q * Math.PI * 1.6 + i * 1.2) * 34, gy = 12 + q * 76;
+        el.style.setProperty("--gx", gx.toFixed(1) + "%"); el.style.setProperty("--gy", gy.toFixed(1) + "%");
+        el.style.setProperty("--rx", ((0.5 - q) * 9).toFixed(2) + "deg");
+        el.style.setProperty("--ry", (Math.sin(q * Math.PI * 1.6 + i * 1.2) * 4).toFixed(2) + "deg");
+      });
+    };
+    var cGo = function () { if (!cRaf) cRaf = requestAnimationFrame(cTick); };
+    window.addEventListener("scroll", cGo, { passive: true });
+    window.addEventListener("resize", cGo);
+    cGo();
+  }
+
   // ── porfolio: la web real, en directo ────────────────────
   var lives = $$("[data-live]");
   var MOBILE = matchMedia("(max-width:760px)");
