@@ -184,6 +184,16 @@ ul,ol{padding:0;list-style:none}
 .live-sw button{min-height:36px;padding:0 18px;border-radius:999px;font:600 13.5px/1 "Inter";color:#fff;transition:background-color .3s,color .3s}
 .live-sw button[aria-pressed="true"]{background:#fff;color:#000}
 .no-js .live-sw{display:none}
+/* táctil: captura real en lugar de la web en directo; se desliza despacio mientras se ve */
+.dev-poster{display:none}
+.live.poster iframe{display:none}
+.live.poster .dev-poster{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;animation:pan 24s ease-in-out infinite alternate paused}
+.live.poster.vis .dev-poster{animation-play-state:running}
+.live-fix.poster .dev-poster{animation:none}
+@keyframes pan{0%,10%{object-position:50% 0}90%,100%{object-position:50% 100%}}
+.live.poster .dev-act{align-items:flex-end;padding-bottom:18px}
+.live.poster .dev-act span{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.live.poster .dev-poster{animation:none}}
 
 /* ── 03 PROCESO: el metro ───────────────────────────────── */
 .process{padding-bottom:0}

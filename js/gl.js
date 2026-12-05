@@ -580,14 +580,22 @@ function tapeScene(sec) {
   const tipV = new THREE.Vector3();
   function frame() {
     const r = sec.getBoundingClientRect();
-    // móvil: sin fijar nada; el metro se estira mientras cruza la pantalla y luego los pasos,
-    // todos abiertos, se encienden al llegar a la línea de lectura (no hay forma de saltarse ninguno)
-    const line = innerHeight * 0.62;
+    // móvil: sin fijar nada; los pasos, todos abiertos, se encienden al llegar a la línea de lectura
+    // móvil: el metro se abre por tramos, al ritmo de los pasos: llega a la primera parada al entrar
+    // en pantalla y a cada parada siguiente cuando su paso se enciende (abierto del todo con el último)
+    const line = innerHeight * (mob ? 0.82 : 0.62);
     let p;
-    if (mob) { const cr = cv.getBoundingClientRect(); p = clamp((innerHeight * 0.92 - cr.top) / (innerHeight * 0.62), 0, 1); }
-    else p = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
+    if (mob) {
+      const cr = cv.getBoundingClientRect(), n = items.length;
+      let f = clamp((innerHeight * 0.95 - cr.top) / (innerHeight * 0.45), 0, 1);
+      for (let i = 1; i < n; i++) {
+        const a = items[i - 1].getBoundingClientRect().top, b = items[i].getBoundingClientRect().top;
+        f += clamp((line - a) / Math.max(1, b - a), 0, 1);
+      }
+      p = f / n;
+    } else p = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
     if (RM) p = 1;
-    const e = ease(clamp(p / 0.86, 0, 1));
+    const e = mob ? p : ease(clamp(p / 0.86, 0, 1));
     const target = lerp(Lmin, Lmax, e);
     const prev = L;
     L = RM ? target : lerp(L, target, 0.14);

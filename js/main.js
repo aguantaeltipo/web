@@ -149,20 +149,28 @@
     btns.forEach(function (b) { b.addEventListener("click", function () { var m = b.getAttribute("data-mode"); if (m !== live.getAttribute("data-mode")) setMode(m, true); }); });
     if ("ResizeObserver" in window) new ResizeObserver(function () { if (!live.classList.contains("sw")) fit(); }).observe(view);
     else window.addEventListener("resize", fit);
-    if (!FINE) $("span", act).textContent = act.getAttribute("data-touch");
-    // cargar la web solo cuando se acerca; en táctil, además, se descarga al alejarse:
-    // en el iPhone, varias webs vivas a la vez agotan la memoria y Safari recarga la página
+    // táctil: nunca la web en directo (en el iPhone, una web viva de escritorio dentro de la página
+    // agota la memoria y Safari recarga todo); una captura real que se desliza despacio, y al tocar
+    // se abre la web de verdad en otra pestaña
+    if (!FINE) {
+      live.classList.add("poster");
+      $("span", act).textContent = act.getAttribute("data-open");
+      act.addEventListener("click", function () { window.open(fr.getAttribute("data-src"), "_blank", "noopener"); });
+      if ("IntersectionObserver" in window) new IntersectionObserver(function (es) {
+        es.forEach(function (e) { live.classList.toggle("vis", e.isIntersecting); });
+      }).observe(live);
+      return;
+    }
+    // cargar la web solo cuando se acerca
     var loaded = false;
     var load = function () { if (!loaded) { loaded = true; fr.src = fr.getAttribute("data-src"); } };
-    var unload = function () { if (loaded) { loaded = false; fr.src = "about:blank"; live.classList.remove("on"); } };
     if ("IntersectionObserver" in window) {
       var lo = new IntersectionObserver(function (es) {
         es.forEach(function (e) {
           if (e.isIntersecting) load();
-          else if (!FINE) unload();
           else live.classList.remove("on");
         });
-      }, { rootMargin: FINE ? "60% 0px 60% 0px" : "15% 0px 15% 0px" });
+      }, { rootMargin: "60% 0px 60% 0px" });
       lo.observe(live);
     } else load();
     // activar: un clic para navegar; al salir, la página vuelve a hacer scroll normal
