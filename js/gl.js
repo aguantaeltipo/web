@@ -185,7 +185,7 @@ async function heroScene(hero) {
   const shTex = new THREE.CanvasTexture(shc); shTex.colorSpace = THREE.SRGBColorSpace;
   const shGeo = new THREE.PlaneGeometry(512 / (1998 * 0.24), 640 / (1998 * 0.24));
   const objs = LAY.wide.map((L, i) => {
-    const m = new THREE.Mesh(geo, glass);
+    const m = new THREE.Mesh(geo, glass.clone());
     const sh = new THREE.Mesh(shGeo, new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.22 }));
     scene.add(sh); scene.add(m);
     return { m, sh, i, ph: i * 2.1, cur: { x: 0, y: 0, rx: 0, ry: 0 }, spin: 0, sv: 0, tilt: 0, tv: 0, base: null };
@@ -235,16 +235,20 @@ async function heroScene(hero) {
     if (lay === LAY.tall && intro && h1) {
       const hr = h1.getBoundingClientRect(), ir = intro.getBoundingClientRect();
       const top = hr.bottom - r.top, band = Math.max(120, ir.top - r.top - top);
-      const big = Math.min(band * 0.74, W * 0.86), small = Math.min(band * 0.26, hr.height * 0.85);
+      const big = Math.min(band * 0.66, W * 0.82), small = band * 0.22;
       lay = [
-        { x: 0.54, y: (top + band * 0.38) / H, h: big / H, rz: -0.36, ry: 0.22, rx: 0.08, z: 1.6 },
-        { x: 0.86, y: (hr.top - r.top + hr.height * 0.3) / H, h: small / H, rz: 0.14, ry: -0.28, rx: -0.06, z: 2.2 }
+        { x: 0.48, y: (top + band * 0.55) / H, h: big / H, rz: -0.3, ry: 0.22, rx: 0.08, z: 1.6 },
+        { x: 0.83, y: (top + band * 0.12) / H, h: small / H, rz: 0.16, ry: -0.26, rx: -0.06, z: 2.2 }
       ];
     }
     objs.forEach((o) => {
       const L = lay[o.i], d = cam.position.z - L.z, [w2, h2] = viewSize(cam, d);
       o.base = { x: (L.x - 0.5) * w2, y: (0.5 - L.y) * h2, z: L.z, s: L.h * h2, rz: L.rz, ry: L.ry, rx: L.rx, w2, h2 };
     });
+    // mismo rojo en todos: el color del vidrio depende del grosor, así que la absorción va en proporción al tamaño
+    const sMax = Math.max(...objs.map((o) => o.base.s));
+    const tall = W / H <= 1.05;
+    objs.forEach((o) => { o.m.material.attenuationDistance = tall ? 0.5 * (o.base.s / sMax) : 0.5; });
     drawText();
   }
 
@@ -274,7 +278,9 @@ async function heroScene(hero) {
     window.addEventListener("scroll", () => { const y = window.scrollY; kick += y - lastY; lastY = y; }, { passive: true });
   }
   // con ratón, menos recorrido: el símbolo acompaña al cursor sin sobreactuar
-  const AMP = FINE ? 0.5 : 1;
+  const AMP = FINE ? 0.5 : 1, IMP = FINE ? 0.3 : 1, VMAX = FINE ? 1.2 : 4;
+  // suavizado: con ratón todo sigue al cursor con más retardo, sin tirones
+  const SM = FINE ? 0.045 : 0.09, SR = FINE ? 0.035 : 0.07;
 
   const t0 = performance.now();
   let tPrev = t0;
@@ -303,18 +309,19 @@ async function heroScene(hero) {
         // mira hacia el cursor
         lx = clamp(-dx / reach, -1, 1); ly = clamp(-dy / reach, -1, 1);
         // impulso: al pasar rápido cerca, gira y luego vuelve con un rebote suave
-        o.sv += vx * prox * dt * 1.6 * AMP; o.tv += -vy * prox * dt * 0.9 * AMP;
+        // con ratón el empujón tiene tope: pasar rápido no lo dispara, solo lo mece
+        o.sv += clamp(vx, -VMAX, VMAX) * prox * dt * 1.6 * IMP; o.tv += -clamp(vy, -VMAX, VMAX) * prox * dt * 0.9 * IMP;
       }
       if (show && sk) o.sv += sk * 0.012 * (o.i ? -1 : 1);
       // muelle amortiguado hacia la posición de reposo (más suelto en táctil, para que el giro luzca)
-      const kS = show ? 9 : 14, kD = show ? 2.2 : 3.2;
+      const kS = show ? 9 : 10, kD = show ? 2.2 : 5.2;
       o.sv += (-o.spin * kS - o.sv * kD) * dt; o.spin += o.sv * dt;
       o.tv += (-o.tilt * kS - o.tv * kD) * dt; o.tilt += o.tv * dt;
-      const lim = FINE ? 0.4 : 0.9;
+      const lim = FINE ? 0.22 : 0.9;
       o.spin = clamp(o.spin, -lim, lim); o.tilt = clamp(o.tilt, -lim * 0.5, lim * 0.5);
-      o.cur.x = lerp(o.cur.x, ox, 0.09); o.cur.y = lerp(o.cur.y, oy, 0.09);
-      o.cur.rx = lerp(o.cur.rx, (-ly * 0.42 * prox + py * 0.18) * AMP, 0.07);
-      o.cur.ry = lerp(o.cur.ry, (lx * 0.62 * prox + px * 0.28) * AMP, 0.07);
+      o.cur.x = lerp(o.cur.x, ox, SM); o.cur.y = lerp(o.cur.y, oy, SM);
+      o.cur.rx = lerp(o.cur.rx, (-ly * 0.42 * prox + py * 0.18) * AMP, SR);
+      o.cur.ry = lerp(o.cur.ry, (lx * 0.62 * prox + px * 0.28) * AMP, SR);
       const fl = RM ? 0 : Math.sin(t * 0.75 + o.ph) * (show ? 0.06 : 0.04) * b.s, fx = RM ? 0 : Math.cos(t * 0.52 + o.ph) * 0.018 * b.s;
       o.m.position.set(b.x + o.cur.x + fx, b.y + o.cur.y + fl + sp * b.h2 * 0.22 * k, b.z);
       const s = b.s * (0.55 + 0.45 * intro) * (1 + prox * 0.035) * (1 + show * 0.025 * Math.sin(t * 0.9 + o.ph));

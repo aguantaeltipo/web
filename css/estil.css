@@ -408,8 +408,12 @@ mark.todo{background:rgba(221,12,25,.1);color:var(--red);padding:0 5px;border-ra
   .pf-meta{grid-column:1/-1;grid-row:2}
   .pf-head{grid-template-columns:1fr}
   .pf-act{gap:16px}
-  .live{height:min(78svh,720px);min-height:0;padding:18px 14px 76px}
-  .live-sw{bottom:18px}
+  .live{height:auto;min-height:0;padding:16px 12px}
+  .live:not(.live-fix) .dev{height:auto;aspect-ratio:4/3;border-radius:10px}
+  .live .dev-bar{height:28px;gap:5px;padding:0 10px}
+  .live .dev-bar i{width:7px;height:7px}
+  .dev-url{padding:4px 10px;font-size:11px;transform:translateX(-14px)}
+  .live-sw{display:none}
   .tape,.tape.static{height:auto}
   .tape-pin,.tape.static .tape-pin{position:relative;display:block;height:auto;padding:0 0 var(--sec)}
   .tape-cv,.tape.static .tape-cv{position:sticky;top:var(--nav);z-index:1;height:clamp(190px,30svh,280px);background:#fff;box-shadow:0 14px 18px -14px rgba(255,255,255,1)}

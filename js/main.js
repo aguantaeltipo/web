@@ -128,7 +128,8 @@
   var MOBILE = matchMedia("(max-width:760px)");
   lives.forEach(function (live) {
     var view = $(".dev-view", live), fr = $("iframe", view), act = $(".dev-act", live), btns = $$(".live-sw button", live);
-    var mode = live.getAttribute("data-fixed") || (MOBILE.matches ? "mob" : "desk");
+    // en el móvil se enseña siempre la web de escritorio (la versión móvil en una caja apaisada no es la experiencia real)
+    var mode = live.getAttribute("data-fixed") || "desk";
     var IW = { desk: 1280, mob: 390 };
     var fit = function () {
       var w = view.clientWidth, h = view.clientHeight; if (!w || !h) return;
@@ -144,6 +145,7 @@
       } else fit();
     };
     setMode(mode, false);
+    if (!live.getAttribute("data-fixed")) MOBILE.addEventListener("change", function (m) { if (m.matches && live.getAttribute("data-mode") !== "desk") setMode("desk", false); });
     btns.forEach(function (b) { b.addEventListener("click", function () { var m = b.getAttribute("data-mode"); if (m !== live.getAttribute("data-mode")) setMode(m, true); }); });
     if ("ResizeObserver" in window) new ResizeObserver(function () { if (!live.classList.contains("sw")) fit(); }).observe(view);
     else window.addEventListener("resize", fit);
