@@ -1,0 +1,182 @@
+/* Aguanta el tipo — interacción (lo que no es 3D) */
+(function () {
+  "use strict";
+  var d = document, html = d.documentElement, body = d.body;
+  var RM = html.classList.contains("rm");
+  var FINE = matchMedia("(hover:hover) and (pointer:fine)").matches;
+  var $ = function (s, c) { return (c || d).querySelector(s); };
+  var $$ = function (s, c) { return Array.prototype.slice.call((c || d).querySelectorAll(s)); };
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+
+  $$("[data-year]").forEach(function (el) { el.textContent = new Date().getFullYear(); });
+
+  // ── aparición ────────────────────────────────────────────
+  var ins = $$("[data-in]");
+  if ("IntersectionObserver" in window && !RM) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.06 });
+    ins.forEach(function (el) { io.observe(el); });
+  } else ins.forEach(function (el) { el.classList.add("is-in"); });
+
+  // ── si el 3D no llega, versión plana ─────────────────────
+  setTimeout(function () {
+    $$("[data-hero],[data-tape]").forEach(function (el) { if (!el.classList.contains("gl")) el.classList.add("nogl"); });
+  }, 7000);
+
+  // ── navegación ───────────────────────────────────────────
+  var bar = $(".nav");
+  var onScroll = function () { if (bar) bar.classList.toggle("scrolled", window.scrollY > 4); };
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  var navLinks = $$("a[data-nav]");
+  if (navLinks.length && "IntersectionObserver" in window) {
+    var so = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        navLinks.forEach(function (a) {
+          if (a.getAttribute("data-nav") === e.target.id) a.setAttribute("aria-current", "true");
+          else a.removeAttribute("aria-current");
+        });
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    navLinks.forEach(function (a) { var s = d.getElementById(a.getAttribute("data-nav")); if (s) so.observe(s); });
+  }
+
+  // ── menú móvil ───────────────────────────────────────────
+  var mBtn = $(".menu-btn"), menu = $("#menu");
+  if (mBtn && menu) {
+    var mLabel = $(".menu-l", mBtn), closeT;
+    var setOpen = function (open) {
+      clearTimeout(closeT);
+      mBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      mLabel.textContent = mBtn.getAttribute(open ? "data-close" : "data-menu");
+      html.classList.toggle("menu-open", open);
+      if (open) {
+        menu.hidden = false;
+        requestAnimationFrame(function () { requestAnimationFrame(function () { menu.classList.add("open"); }); });
+        body.style.overflow = "hidden";
+      } else {
+        menu.classList.remove("open");
+        body.style.overflow = "";
+        closeT = setTimeout(function () { menu.hidden = true; }, RM ? 0 : 400);
+      }
+    };
+    mBtn.addEventListener("click", function () { setOpen(mBtn.getAttribute("aria-expanded") !== "true"); });
+    $$("a", menu).forEach(function (a) { a.addEventListener("click", function () { setOpen(false); }); });
+    d.addEventListener("keydown", function (e) {
+      if (!html.classList.contains("menu-open")) return;
+      if (e.key === "Escape") { setOpen(false); mBtn.focus(); }
+      if (e.key === "Tab") {
+        var f = [mBtn].concat($$("a", menu)), i = f.indexOf(d.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      }
+    });
+    matchMedia("(min-width:1081px)").addEventListener("change", function (m) { if (m.matches) setOpen(false); });
+  }
+
+  // ── tarjetas: giro 3D con inercia y foco rojo que sigue al cursor ──
+  if (FINE && !RM) $$("[data-tilt]").forEach(function (el) {
+    var max = 7, tx = 0, ty = 0, x = 0, y = 0, raf = 0, gx = 50, gy = 50;
+    var tick = function () {
+      x += (tx - x) * 0.08; y += (ty - y) * 0.08;
+      el.style.setProperty("--ry", (x * max * 2).toFixed(3) + "deg");
+      el.style.setProperty("--rx", (-y * max * 2).toFixed(3) + "deg");
+      raf = (Math.abs(tx - x) > 0.0006 || Math.abs(ty - y) > 0.0006) ? requestAnimationFrame(tick) : 0;
+    };
+    var go = function () { if (!raf) raf = requestAnimationFrame(tick); };
+    el.addEventListener("pointermove", function (e) {
+      var r = el.getBoundingClientRect();
+      gx = (e.clientX - r.left) / r.width * 100; gy = (e.clientY - r.top) / r.height * 100;
+      el.style.setProperty("--gx", gx.toFixed(1) + "%"); el.style.setProperty("--gy", gy.toFixed(1) + "%");
+      tx = clamp(gx / 100 - 0.5, -0.5, 0.5); ty = clamp(gy / 100 - 0.5, -0.5, 0.5); go();
+    });
+    el.addEventListener("pointerleave", function () { tx = ty = 0; go(); });
+  });
+
+  // ── porfolio: la web real, en directo ────────────────────
+  var lives = $$("[data-live]");
+  var MOBILE = matchMedia("(max-width:760px)");
+  lives.forEach(function (live) {
+    var view = $(".dev-view", live), fr = $("iframe", view), act = $(".dev-act", live), btns = $$(".live-sw button", live);
+    var mode = live.getAttribute("data-fixed") || (MOBILE.matches ? "mob" : "desk");
+    var IW = { desk: 1280, mob: 390 };
+    var fit = function () {
+      var w = view.clientWidth, h = view.clientHeight; if (!w || !h) return;
+      var iw = IW[live.getAttribute("data-mode")] || 1280, s = w / iw;
+      fr.style.width = iw + "px"; fr.style.height = (h / s) + "px"; fr.style.transform = "scale(" + s + ")";
+    };
+    var setMode = function (m, anim) {
+      live.setAttribute("data-mode", m);
+      btns.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-mode") === m ? "true" : "false"); });
+      if (anim && !RM) {
+        live.classList.add("sw");
+        setTimeout(function () { fit(); live.classList.remove("sw"); }, 820);
+      } else fit();
+    };
+    setMode(mode, false);
+    btns.forEach(function (b) { b.addEventListener("click", function () { var m = b.getAttribute("data-mode"); if (m !== live.getAttribute("data-mode")) setMode(m, true); }); });
+    if ("ResizeObserver" in window) new ResizeObserver(function () { if (!live.classList.contains("sw")) fit(); }).observe(view);
+    else window.addEventListener("resize", fit);
+    if (!FINE) $("span", act).textContent = act.getAttribute("data-touch");
+    // cargar la web solo cuando se acerca
+    var load = function () { if (!fr.src) fr.src = fr.getAttribute("data-src"); };
+    if ("IntersectionObserver" in window) {
+      var lo = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (e.isIntersecting) load();
+          else live.classList.remove("on");
+        });
+      }, { rootMargin: "60% 0px 60% 0px" });
+      lo.observe(live);
+    } else load();
+    // activar: un clic para navegar; al salir, la página vuelve a hacer scroll normal
+    act.addEventListener("click", function () { live.classList.add("on"); fr.setAttribute("tabindex", "0"); try { fr.focus(); } catch (x) {} });
+    live.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") { live.classList.remove("on"); fr.setAttribute("tabindex", "-1"); } });
+  });
+
+  // ── formulario ───────────────────────────────────────────
+  var form = $("[data-form]");
+  if (form) {
+    form.noValidate = true;
+    var status = $(".f-status", form), btn = $("button[type=submit]", form), okBox = $(".f-ok", form);
+    var reEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    var fieldOf = function (el) { return el.closest(".field"); };
+    var setErr = function (field, msg) {
+      if (!field) return;
+      field.classList.toggle("err", !!msg);
+      var e = $(".f-err", field); if (e) e.textContent = msg || "";
+      $$("input,textarea", field).forEach(function (i) { if (msg) i.setAttribute("aria-invalid", "true"); else i.removeAttribute("aria-invalid"); });
+    };
+    var check = function (el) {
+      var msg = "";
+      if (el.type === "checkbox") msg = el.checked ? "" : form.getAttribute("data-req");
+      else if (el.required && !el.value.trim()) msg = form.getAttribute("data-req");
+      else if (el.type === "email" && el.value.trim() && !reEmail.test(el.value.trim())) msg = form.getAttribute("data-bad-email");
+      setErr(fieldOf(el), msg);
+      return !msg;
+    };
+    $$("input,textarea", form).forEach(function (el) {
+      if (el.type === "hidden" || el.name === "empresa-web") return;
+      el.addEventListener("blur", function () { if (el.type !== "checkbox" && (el.value || fieldOf(el).classList.contains("err"))) check(el); });
+      el.addEventListener("input", function () { if (fieldOf(el).classList.contains("err")) check(el); });
+      el.addEventListener("change", function () { if (el.type === "checkbox") check(el); });
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var ok = true, first = null;
+      $$("input[required],textarea[required]", form).forEach(function (el) { if (!check(el)) { ok = false; if (!first) first = el; } });
+      if (!ok) { status.textContent = ""; first.focus(); return; }
+      btn.disabled = true;
+      status.textContent = form.getAttribute("data-sending");
+      fetch(form.action, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" }, body: new URLSearchParams(new FormData(form)).toString() })
+        .then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          status.textContent = "";
+          form.classList.add("sent"); okBox.hidden = false; okBox.focus();
+        })
+        .catch(function () { status.textContent = form.getAttribute("data-err"); btn.disabled = false; });
+    });
+  }
+})();
