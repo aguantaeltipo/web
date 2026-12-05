@@ -263,19 +263,16 @@ async function heroScene(hero) {
     hasPtr = e.clientY > r.top && e.clientY < r.bottom;
   };
   if (FINE) window.addEventListener("pointermove", track, { passive: true });
-  // pantallas táctiles: el dedo hace de cursor, un toque hace girar el símbolo y el scroll lo empuja
-  let lastY = window.scrollY, kick = 0, touchT = 0;
+  // pantallas táctiles: deslizar para bajar NO mueve el vidrio (en iPhone cada gesto de scroll empieza con un toque);
+  // solo un toque de verdad (sin arrastrar) le da un giro suave
+  let kick = 0, touchT = 0, downX = 0, downY = 0, downT = 0;
   if (!FINE) {
-    hero.addEventListener("pointerdown", (e) => {
-      lastE = 0; track(e); touchT = performance.now();
+    hero.addEventListener("pointerdown", (e) => { downX = e.clientX; downY = e.clientY; downT = performance.now(); }, { passive: true });
+    hero.addEventListener("pointerup", (e) => {
+      if (performance.now() - downT > 300 || Math.hypot(e.clientX - downX, e.clientY - downY) > 8) return;
       const r = hero.getBoundingClientRect(), nx = ((e.clientX - r.left) / r.width) * 2 - 1;
-      objs.forEach((o) => { o.sv += (nx < (o.base ? o.base.x / (o.base.w2 / 2) : 0) ? -1 : 1) * 3.2; o.tv += 0.8; });
+      objs.forEach((o) => { o.sv += (nx < (o.base ? o.base.x / (o.base.w2 / 2) : 0) ? -1 : 1) * 1.1; o.tv += 0.25; });
     }, { passive: true });
-    hero.addEventListener("pointermove", (e) => { track(e); touchT = performance.now(); }, { passive: true });
-    const release = () => { hasPtr = false; };
-    hero.addEventListener("pointerup", release, { passive: true });
-    hero.addEventListener("pointercancel", release, { passive: true });
-    window.addEventListener("scroll", () => { const y = window.scrollY; kick += y - lastY; lastY = y; }, { passive: true });
   }
   // con ratón, menos recorrido: el símbolo acompaña al cursor sin sobreactuar
   const AMP = FINE ? 0.5 : 1, IMP = FINE ? 0.3 : 1, VMAX = FINE ? 1.2 : 4;
@@ -319,7 +316,7 @@ async function heroScene(hero) {
       const kS = show ? 9 : 10, kD = show ? 2.2 : 5.2;
       o.sv += (-o.spin * kS - o.sv * kD) * dt; o.spin += o.sv * dt;
       o.tv += (-o.tilt * kS - o.tv * kD) * dt; o.tilt += o.tv * dt;
-      const lim = FINE ? 0.22 : 0.9;
+      const lim = FINE ? 0.22 : 0.35;
       o.spin = clamp(o.spin, -lim, lim); o.tilt = clamp(o.tilt, -lim * 0.5, lim * 0.5);
       o.cur.x = lerp(o.cur.x, ox, SM); o.cur.y = lerp(o.cur.y, oy, SM);
       o.cur.rx = lerp(o.cur.rx, (-ly * 0.42 * prox + py * 0.18) * AMP, SR);
@@ -329,8 +326,8 @@ async function heroScene(hero) {
       const s = b.s * (0.55 + 0.45 * intro) * (1 + prox * 0.035) * (1 + show * 0.025 * Math.sin(t * 0.9 + o.ph));
       o.m.scale.setScalar(s);
       o.m.rotation.set(
-        b.rx + o.cur.rx + o.tilt + (RM ? 0 : Math.sin(t * 0.5 + o.ph) * (0.06 + show * 0.12)),
-        b.ry + o.cur.ry + o.spin + (1 - intro) * 1.6 + sp * 0.9 * k * SPK + show * Math.sin(t * 0.42 + o.ph) * 0.32,
+        b.rx + o.cur.rx + o.tilt + (RM ? 0 : Math.sin(t * 0.5 + o.ph) * (0.06 + show * 0.06)),
+        b.ry + o.cur.ry + o.spin + (1 - intro) * 1.6 + sp * 0.9 * k * SPK + show * Math.sin(t * 0.42 + o.ph) * 0.2,
         b.rz + (RM ? 0 : Math.sin(t * 0.4 + o.ph) * 0.05) - sp * 0.35 * k * SPK - o.spin * 0.12
       );
       const pz = cam.position.z / (cam.position.z - o.m.position.z);
