@@ -6,6 +6,8 @@ import * as THREE from "./vendor/three.module.min.js";
 const html = document.documentElement;
 const RM = html.classList.contains("rm");
 const FINE = matchMedia("(hover:hover) and (pointer:fine)").matches;
+// en táctil (móvil) se renderiza a menos resolución: la memoria del iPhone es justa y el texto ya es HTML nítido
+const PXR = Math.min(window.devicePixelRatio || 1, FINE ? 2 : 1.5);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -122,7 +124,7 @@ async function heroScene(hero) {
   // lienzo transparente encima del titular: el texto que se ve es el de la página (nítido a cualquier
   // resolución) y el lienzo solo pinta el vidrio, que refracta una copia del titular
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(PXR);
   renderer.setClearColor(0xffffff, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -196,7 +198,7 @@ async function heroScene(hero) {
   function drawText() {
     const r = hero.getBoundingClientRect();
     // escala uniforme con tope de 4096 px: si solo se recortara el ancho, la parte de abajo quedaría vacía (negra)
-    const s = Math.min(window.devicePixelRatio || 1, 2, 4096 / r.width, 4096 / r.height);
+    const s = Math.min(PXR, 4096 / r.width, 4096 / r.height);
     const cw = Math.round(r.width * s), ch = Math.round(r.height * s);
     tc.width = cw; tc.height = ch;
     const k = cw / r.width;
@@ -421,7 +423,7 @@ function tapeScene(sec) {
   const list = sec.querySelector(".tape-steps"), items = Array.from(list.querySelectorAll("li"));
 
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(PXR);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.setClearColor(0xffffff, 0);
@@ -430,7 +432,7 @@ function tapeScene(sec) {
   scene.environment = studioEnv(renderer);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
   const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(-3, 6, 6); scene.add(key); scene.add(key.target);
-  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 14; key.shadow.blurSamples = 20; key.shadow.bias = -0.0004;
+  key.castShadow = true; key.shadow.mapSize.set(FINE ? 2048 : 1024, FINE ? 2048 : 1024); key.shadow.radius = 14; key.shadow.blurSamples = 20; key.shadow.bias = -0.0004;
   const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(5, 2, -3); scene.add(rim);
 
   const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
