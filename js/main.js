@@ -170,9 +170,11 @@
       if (!ok) { status.textContent = ""; first.focus(); return; }
       btn.disabled = true;
       status.textContent = form.getAttribute("data-sending");
-      fetch(form.action, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" }, body: new URLSearchParams(new FormData(form)).toString() })
-        .then(function (r) {
-          if (!r.ok) throw new Error(r.status);
+      var data = new URLSearchParams(new FormData(form)); data.append("ajax", "1");
+      fetch(form.action, { method: "POST", body: data })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) {
+          if (!d || !d.ok) throw new Error("rechazado");
           status.textContent = "";
           form.classList.add("sent"); okBox.hidden = false; okBox.focus();
         })
