@@ -150,15 +150,19 @@
     if ("ResizeObserver" in window) new ResizeObserver(function () { if (!live.classList.contains("sw")) fit(); }).observe(view);
     else window.addEventListener("resize", fit);
     if (!FINE) $("span", act).textContent = act.getAttribute("data-touch");
-    // cargar la web solo cuando se acerca
-    var load = function () { if (!fr.src) fr.src = fr.getAttribute("data-src"); };
+    // cargar la web solo cuando se acerca; en táctil, además, se descarga al alejarse:
+    // en el iPhone, varias webs vivas a la vez agotan la memoria y Safari recarga la página
+    var loaded = false;
+    var load = function () { if (!loaded) { loaded = true; fr.src = fr.getAttribute("data-src"); } };
+    var unload = function () { if (loaded) { loaded = false; fr.src = "about:blank"; live.classList.remove("on"); } };
     if ("IntersectionObserver" in window) {
       var lo = new IntersectionObserver(function (es) {
         es.forEach(function (e) {
           if (e.isIntersecting) load();
+          else if (!FINE) unload();
           else live.classList.remove("on");
         });
-      }, { rootMargin: "60% 0px 60% 0px" });
+      }, { rootMargin: FINE ? "60% 0px 60% 0px" : "15% 0px 15% 0px" });
       lo.observe(live);
     } else load();
     // activar: un clic para navegar; al salir, la página vuelve a hacer scroll normal
