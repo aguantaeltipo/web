@@ -343,6 +343,28 @@ ul,ol{padding:0;list-style:none}
 .cn-sub{display:block;margin-top:10px;color:var(--mute)}
 .case-cta{padding-block:var(--head) var(--sec)}
 .case-cta .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:32px}
+/* páginas de servicio */
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.card-a{align-self:flex-start;margin-top:22px}
+.svp-h{font-size:clamp(2.8rem,7.4vw,7.6rem);max-width:12ch;text-wrap:balance}
+.svp-sec{padding-top:var(--sec)}
+.svp-sec>.label{margin-bottom:clamp(20px,2.4vw,32px)}
+.svp-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,2.4vw,36px)}
+.svp-steps li{padding-top:20px;border-top:1px solid #000}
+.svp-steps .st-n{color:var(--red)}
+.svp-steps h3{margin-top:14px;font:600 1.3rem/1.2 "Inter";letter-spacing:-.015em}
+.svp-steps p{margin-top:8px;color:var(--mute);font-size:16px}
+.svp-work{display:grid;gap:clamp(28px,3vw,44px)}
+.svp-work .cn-name{font-size:clamp(2rem,4.4vw,4.4rem)}
+.faq{max-width:920px;border-bottom:1px solid var(--line)}
+.faq details{border-top:1px solid var(--line)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:44px;padding:20px 0;cursor:pointer;list-style:none;font:600 clamp(1.1rem,1.6vw,1.35rem)/1.3 "Inter";letter-spacing:-.015em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:14px;height:14px;background:linear-gradient(var(--red),var(--red)) center/100% 2px no-repeat,linear-gradient(var(--red),var(--red)) center/2px 100% no-repeat;transition:transform .35s var(--ease)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq summary:hover{color:var(--red)}
+.faq details p{padding:0 0 24px;max-width:62ch;color:rgba(0,0,0,.72);font-size:17px;line-height:1.6}
+.is-svc .case-next{padding-top:var(--sec)}
 
 /* páginas sencillas */
 .simple{min-height:76svh;padding:calc(var(--nav) + clamp(48px,11vh,130px)) 0 clamp(80px,12vh,140px)}
@@ -394,6 +416,7 @@ mark.todo{background:rgba(221,12,25,.1);color:var(--red);padding:0 5px;border-ra
   .tape-steps{gap:16px}
   .tape-steps p{font-size:15px}
   .case-meta{grid-column:1/-1}
+  .svp-steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px}
   .case-blocks{grid-column:1/-1;margin-top:var(--head)}
   .cb:first-child{border-top:0;padding-top:0}
   .c-side{grid-column:1/-1;position:static}
@@ -428,9 +451,11 @@ mark.todo{background:rgba(221,12,25,.1);color:var(--red);padding:0 5px;border-ra
   .tape-pin,.tape.static .tape-pin{position:relative;display:block;height:auto;padding:0 0 var(--sec)}
   .tape-cv,.tape.static .tape-cv{height:clamp(190px,30svh,280px)}
   .tape-steps{grid-template-columns:1fr;gap:0;padding-left:0!important;margin-top:4px}
+  .svp-steps{grid-template-columns:1fr;row-gap:28px}
   .tape-steps li{padding:22px 0 26px 56px;opacity:.3}
   .tape-steps li::before{display:none}
-  .st-n{position:absolute;left:0;top:22px;font-size:1.5rem}
+  .tape-steps .st-n{position:absolute;left:0;top:22px;font-size:1.5rem}
+  .svp-steps .st-n{font-size:1.5rem}
   .tape-steps h3{margin-top:2px;font-size:1.15rem}
   .tape-steps p{margin-top:8px}
   .f-2{grid-template-columns:1fr}
