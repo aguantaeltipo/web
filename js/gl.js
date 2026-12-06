@@ -175,16 +175,10 @@ async function heroScene(hero) {
       wide: [{ x: 0.76, y: 0.54, h: 0.56, rz: -0.42, ry: 0.28, rx: 0.06, z: 1.6 }],
       tall: [{ x: 0.72, y: 0.4, h: 0.4, rz: -0.42, ry: 0.28, rx: 0.06, z: 1.6 }]
     },
-    // páginas de servicio: el símbolo grande a la derecha y otro pequeño, como en la portada
+    // páginas de servicio: solo el símbolo grande, a la derecha
     svc: {
-      wide: [
-        { x: 0.76, y: 0.5, h: 0.6, rz: -0.5, ry: 0.26, rx: 0.08, z: 1.6 },
-        { x: 0.93, y: 0.24, h: 0.2, rz: 0.1, ry: -0.32, rx: -0.06, z: 2.2 }
-      ],
-      tall: [
-        { x: 0.66, y: 0.26, h: 0.3, rz: -0.45, ry: 0.26, rx: 0.08, z: 1.6 },
-        { x: 0.88, y: 0.13, h: 0.1, rz: 0.1, ry: -0.32, rx: -0.06, z: 2.2 }
-      ]
+      wide: [{ x: 0.76, y: 0.5, h: 0.6, rz: -0.5, ry: 0.26, rx: 0.08, z: 1.6 }],
+      tall: [{ x: 0.66, y: 0.26, h: 0.3, rz: -0.45, ry: 0.26, rx: 0.08, z: 1.6 }]
     }
   };
   const LAY = LAYS[hero.dataset.glass] || LAYS.home;

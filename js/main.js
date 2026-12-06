@@ -19,6 +19,25 @@
     ins.forEach(function (el) { io.observe(el); });
   } else ins.forEach(function (el) { el.classList.add("is-in"); });
 
+  // ── servicios: el bloque que se lee se enciende y la línea roja marca lo recorrido ──
+  var sbs = $$("[data-sb]");
+  if (sbs.length && !RM) {
+    sbs[0].parentNode.classList.add("act");
+    var sbTick = false;
+    var sbRun = function () {
+      sbTick = false;
+      var mid = window.innerHeight * 0.55, cur = 0;
+      sbs.forEach(function (el, i) {
+        var past = el.getBoundingClientRect().top < mid;
+        el.classList.toggle("past", past);
+        if (past) cur = i;
+      });
+      sbs.forEach(function (el, i) { el.classList.toggle("on", i === cur); });
+    };
+    window.addEventListener("scroll", function () { if (!sbTick) { sbTick = true; requestAnimationFrame(sbRun); } }, { passive: true });
+    window.addEventListener("resize", sbRun); sbRun();
+  }
+
   // ── si el 3D no llega, versión plana ─────────────────────
   setTimeout(function () {
     $$("[data-hero],[data-tape]").forEach(function (el) { if (!el.classList.contains("gl")) el.classList.add("nogl"); });
