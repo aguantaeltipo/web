@@ -174,6 +174,17 @@ async function heroScene(hero) {
     legal: {
       wide: [{ x: 0.76, y: 0.54, h: 0.56, rz: -0.42, ry: 0.28, rx: 0.06, z: 1.6 }],
       tall: [{ x: 0.72, y: 0.4, h: 0.4, rz: -0.42, ry: 0.28, rx: 0.06, z: 1.6 }]
+    },
+    // páginas de servicio: el símbolo grande a la derecha y otro pequeño, como en la portada
+    svc: {
+      wide: [
+        { x: 0.76, y: 0.5, h: 0.6, rz: -0.5, ry: 0.26, rx: 0.08, z: 1.6 },
+        { x: 0.93, y: 0.24, h: 0.2, rz: 0.1, ry: -0.32, rx: -0.06, z: 2.2 }
+      ],
+      tall: [
+        { x: 0.66, y: 0.26, h: 0.3, rz: -0.45, ry: 0.26, rx: 0.08, z: 1.6 },
+        { x: 0.88, y: 0.13, h: 0.1, rz: 0.1, ry: -0.32, rx: -0.06, z: 2.2 }
+      ]
     }
   };
   const LAY = LAYS[hero.dataset.glass] || LAYS.home;
@@ -190,7 +201,7 @@ async function heroScene(hero) {
     const m = new THREE.Mesh(geo, glass.clone());
     const sh = new THREE.Mesh(shGeo, new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.22 }));
     scene.add(sh); scene.add(m);
-    return { m, sh, i, ph: i * 2.1, cur: { x: 0, y: 0, rx: 0, ry: 0 }, spin: 0, sv: 0, tilt: 0, tv: 0, base: null };
+    return { m, sh, i, ph: i * 2.1, cur: { x: 0, y: 0, rx: 0, ry: 0 }, spin: 0, sv: 0, tilt: 0, tv: 0, pr: 0, base: null };
   });
 
   let W = 1, H = 1, lay = LAY.wide;
@@ -255,13 +266,15 @@ async function heroScene(hero) {
   }
 
   // cursor: posición, y velocidad para dar impulso a los símbolos cercanos
-  let px = 0, py = 0, tpx = 0, tpy = 0, hasPtr = false, vx = 0, vy = 0, lastE = 0;
+  let px = 0, py = 0, tpx = 0, tpy = 0, hasPtr = false, vx = 0, vy = 0, lastE = 0, seen = false;
   const track = (e) => {
     const r = hero.getBoundingClientRect();
     const nx = ((e.clientX - r.left) / r.width) * 2 - 1, ny = ((e.clientY - r.top) / r.height) * 2 - 1;
     const now = performance.now(), dt = Math.max(8, now - lastE) / 1000;
     if (now - lastE < 120) { vx = lerp(vx, clamp((nx - tpx) / dt, -4, 4), 0.35); vy = lerp(vy, clamp((ny - tpy) / dt, -4, 4), 0.35); }
     lastE = now; tpx = nx; tpy = ny;
+    // primer movimiento: el puntero parte de donde está el cursor (no del centro) y sin impulso
+    if (!seen) { seen = true; px = tpx; py = tpy; vx = vy = 0; }
     hasPtr = e.clientY > r.top && e.clientY < r.bottom;
   };
   if (FINE) window.addEventListener("pointermove", track, { passive: true });
@@ -299,12 +312,17 @@ async function heroScene(hero) {
     const SPK = show ? 0.3 : 1;
     objs.forEach((o) => {
       const b = o.base, k = 1 + o.i * 0.35;
-      let ox = 0, oy = 0, lx = 0, ly = 0, prox = 0;
+      let ox = 0, oy = 0, lx = 0, ly = 0, tp = 0;
+      // proximidad suavizada: al entrar o salir el cursor la reacción crece y se apaga poco a poco
+      // (sin esto, el primer movimiento hacía saltar escala y giro de golpe: el «espasmo»)
+      const step = 1 - Math.pow(1 - 0.06, dt * 60);
       if (hasPtr && !RM) {
         const wx = px * b.w2 / 2, wy = -py * b.h2 / 2, dx = b.x - wx, dy = b.y - wy, dist = Math.hypot(dx, dy);
         // proximidad: cada símbolo reacciona al cursor que tiene cerca, sea grande o pequeño
         const reach = Math.max(b.s * 1.5, b.h2 * 0.42);
-        prox = Math.exp(-Math.pow(dist / reach, 2));
+        tp = Math.exp(-Math.pow(dist / reach, 2));
+        o.pr = lerp(o.pr, tp, step);
+        const prox = o.pr;
         const R = reach * 0.8;
         if (dist < R) { const f = Math.pow(1 - dist / R, 2) * b.s * 0.24 * AMP; ox = (dx / (dist || 1)) * f; oy = (dy / (dist || 1)) * f; }
         // mira hacia el cursor
@@ -312,7 +330,8 @@ async function heroScene(hero) {
         // impulso: al pasar rápido cerca, gira y luego vuelve con un rebote suave
         // con ratón el empujón tiene tope: pasar rápido no lo dispara, solo lo mece
         o.sv += clamp(vx, -VMAX, VMAX) * prox * dt * 1.6 * IMP; o.tv += -clamp(vy, -VMAX, VMAX) * prox * dt * 0.9 * IMP;
-      }
+      } else o.pr = lerp(o.pr, 0, step);
+      const prox = o.pr;
       if (show && sk) o.sv += sk * 0.0025 * (o.i ? -1 : 1);
       // muelle amortiguado hacia la posición de reposo (más suelto en táctil, para que el giro luzca)
       const kS = show ? 9 : 10, kD = show ? 2.2 : 5.2;
