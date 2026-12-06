@@ -649,13 +649,185 @@ function tapeScene(sec) {
   window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { layout(); frame(); }, 120); });
 }
 
+/* ═════════════════════════ 3 · LOGOS DE CLIENTE ═════════════════════════
+   El isologo del cliente, extruido desde su SVG y lacado, que sigue al cursor;
+   se puede arrastrar para girarlo y vuelve solo a su sitio. */
+const LOGOS = {
+  explora: { src: "/img/projectes/explora-simbol-blanc.svg", fill: "#101418", dot: "#1B4DF5", depth: 0.12, bevel: 0.012, ry: -0.42, rx: 0.1, sh: "27,77,245" },
+  lluesc: { src: "/img/projectes/lluesc-logo.svg", depth: 0.05, bevel: 0.01, thin: [5], ry: -0.36, rx: 0.08, sh: "45,45,43" }
+};
+
+// trazados SVG absolutos (M L H V Q Z) → subtrazados de Three.js (y hacia arriba)
+function svgPaths(d) {
+  const tk = d.match(/[MLHVQZ]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) || [];
+  const out = [];
+  let p = null, i = 0, cmd = "", x = 0, y = 0, sx = 0, sy = 0;
+  const num = () => parseFloat(tk[i++]);
+  while (i < tk.length) {
+    if (/^[A-Za-z]$/.test(tk[i])) cmd = tk[i++].toUpperCase();
+    if (cmd === "M") { x = num(); y = num(); sx = x; sy = y; p = new THREE.Path(); p.moveTo(x, -y); out.push(p); cmd = "L"; }
+    else if (cmd === "L") { x = num(); y = num(); p.lineTo(x, -y); }
+    else if (cmd === "H") { x = num(); p.lineTo(x, -y); }
+    else if (cmd === "V") { y = num(); p.lineTo(x, -y); }
+    else if (cmd === "Q") { const qx = num(), qy = num(); x = num(); y = num(); p.quadraticCurveTo(qx, -qy, x, -y); }
+    else if (cmd === "Z") { x = sx; y = sy; cmd = ""; }
+    else i++;
+  }
+  return out;
+}
+
+// agujeros por contención: un subtrazado dentro de un número impar de otros es un hueco
+function svgShapes(paths) {
+  const area = (pts) => { let a = 0; for (let k = 0; k < pts.length; k++) { const q = pts[k], r = pts[(k + 1) % pts.length]; a += q.x * r.y - r.x * q.y; } return Math.abs(a / 2); };
+  const inside = (pt, poly) => {
+    let c = false;
+    for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) {
+      const A = poly[a], B = poly[b];
+      if ((A.y > pt.y) !== (B.y > pt.y) && pt.x < (B.x - A.x) * (pt.y - A.y) / (B.y - A.y) + A.x) c = !c;
+    }
+    return c;
+  };
+  const info = paths.map((p) => { const pts = p.getPoints(4); return { p, pts, A: area(pts) }; });
+  info.forEach((o) => { o.par = info.filter((q) => q !== o && q.A > o.A && inside(o.pts[0], q.pts)); });
+  const shapes = [];
+  info.forEach((o) => { if (o.par.length % 2 === 0) { o.shape = new THREE.Shape(); o.shape.curves = o.p.curves; shapes.push(o.shape); } });
+  info.forEach((o) => {
+    if (o.par.length % 2 === 1) { const host = o.par.reduce((m, q) => (q.A < m.A ? q : m)); if (host.shape) host.shape.holes.push(o.p); }
+  });
+  return shapes;
+}
+
+async function logoScene(box) {
+  const cfg = LOGOS[box.dataset.logo3d];
+  if (!cfg) return;
+  const cv = box.querySelector("canvas");
+  const svg = new DOMParser().parseFromString(await (await fetch(cfg.src)).text(), "image/svg+xml");
+  const vb = svg.documentElement.getAttribute("viewBox").split(/[\s,]+/).map(Number);
+  const S = Math.max(vb[2], vb[3]);
+
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(PXR);
+  renderer.setClearColor(0xffffff, 0);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  const scene = new THREE.Scene();
+  scene.environment = studioEnv(renderer);
+  const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
+  cam.position.set(0, 0, 4);
+
+  // geometría: cada trazado con su color (o el del isologo), lacado brillante
+  const lac = (col) => new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.1 });
+  const colOf = (el) => {
+    const f = el.getAttribute("fill") || (el.closest("[fill]") && el.closest("[fill]").getAttribute("fill"));
+    return !f || f === "currentColor" ? "#ffffff" : f;
+  };
+  const logo = new THREE.Group();
+  const D = cfg.depth * S, B = cfg.bevel * S;
+  Array.from(svg.querySelectorAll("path")).forEach((el, idx) => {
+    const thin = (cfg.thin || []).includes(idx);
+    const geo = new THREE.ExtrudeGeometry(svgShapes(svgPaths(el.getAttribute("d"))), thin
+      ? { depth: D * 0.4, bevelEnabled: false, curveSegments: 8 }
+      : { depth: D, bevelEnabled: true, bevelThickness: B * 1.4, bevelSize: B, bevelSegments: 5, curveSegments: 10 });
+    geo.translate(0, 0, -D / 2);
+    logo.add(new THREE.Mesh(geo, lac(cfg.fill || colOf(el))));
+  });
+  svg.querySelectorAll("circle").forEach((el) => {
+    const r = +el.getAttribute("r");
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), lac(cfg.dot || colOf(el)));
+    m.position.set(+el.getAttribute("cx"), -el.getAttribute("cy"), 0);
+    logo.add(m);
+  });
+  const bb = new THREE.Box3().setFromObject(logo), ctr = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+  logo.children.forEach((m) => m.position.sub(ctr));
+  logo.scale.setScalar(1 / S);
+  const w = sz.x / S, h = sz.y / S;
+  const rig = new THREE.Group(); rig.add(logo); scene.add(rig);
+
+  // sombra: la silueta del propio logo, desenfocada y teñida con su color
+  const sc = document.createElement("canvas"); sc.width = 512; sc.height = Math.round(512 * vb[3] / vb[2]);
+  const sx = sc.getContext("2d"), k = 512 / vb[2] * 0.8;
+  sx.filter = "blur(14px)"; sx.fillStyle = `rgba(${cfg.sh},.85)`;
+  sx.setTransform(k, 0, 0, k, -vb[0] * k + 51.2, -vb[1] * k + sc.height * 0.1);
+  svg.querySelectorAll("path").forEach((el) => sx.fill(new Path2D(el.getAttribute("d"))));
+  svg.querySelectorAll("circle").forEach((el) => { sx.beginPath(); sx.arc(+el.getAttribute("cx"), +el.getAttribute("cy"), +el.getAttribute("r"), 0, Math.PI * 2); sx.fill(); });
+  const stex = new THREE.CanvasTexture(sc); stex.colorSpace = THREE.SRGBColorSpace;
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(vb[2] / S / 0.8, vb[3] / S / 0.8),
+    new THREE.MeshBasicMaterial({ map: stex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.16 }));
+  sh.position.z = -0.7; scene.add(sh);
+
+  let fit = 1;
+  function layout() {
+    const r = box.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    cam.aspect = r.width / Math.max(1, r.height); cam.updateProjectionMatrix();
+    const [vw, vh] = viewSize(cam, cam.position.z);
+    fit = Math.min(0.74 * vw / w, 0.74 * vh / h);
+    rig.scale.setScalar(fit); sh.scale.setScalar(fit);
+  }
+
+  // interacción: sigue al cursor, se arrastra para girar y vuelve con un muelle
+  let tx = 0, ty = 0, px = 0, py = 0, spin = 0, sv = 0, hov = 0, over = false, drag = null, t0 = 0, last = 0;
+  if (FINE) window.addEventListener("pointermove", (e) => {
+    const r = box.getBoundingClientRect();
+    tx = clamp((e.clientX - (r.left + r.width / 2)) / (r.width * 0.9), -1, 1);
+    ty = clamp((e.clientY - (r.top + r.height / 2)) / (r.height * 0.9), -1, 1);
+  }, { passive: true });
+  cv.addEventListener("pointerenter", () => { over = true; });
+  cv.addEventListener("pointerleave", () => { over = false; });
+  cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, s: spin, t: performance.now(), v: 0 }; cv.setPointerCapture(e.pointerId); box.classList.add("grab"); });
+  cv.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const now = performance.now(), ns = drag.s + (e.clientX - drag.x) * 0.012;
+    drag.v = (ns - spin) / Math.max(0.008, (now - drag.t) / 1000); drag.t = now; spin = ns;
+  });
+  const up = () => { if (!drag) return; sv = clamp(drag.v, -14, 14); drag = null; box.classList.remove("grab"); };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+
+  function frame(now) {
+    if (!t0) t0 = now;
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    const t = (now - t0) / 1000;
+    const intro = RM ? 1 : ease(clamp(t / 1.6, 0, 1));
+    const st = 1 - Math.pow(1 - 0.07, dt * 60);
+    px = lerp(px, tx, st); py = lerp(py, ty, st);
+    hov = lerp(hov, over ? 1 : 0, st);
+    if (!drag) {
+      // muelle hacia la vuelta completa más cercana
+      const home = Math.round(spin / (Math.PI * 2)) * Math.PI * 2;
+      sv += (home - spin) * 16 * dt; sv *= Math.pow(0.035, dt); spin += sv * dt;
+    }
+    const idle = FINE ? 0 : Math.sin(t * 0.55) * 0.28;
+    rig.rotation.y = cfg.ry + px * 0.55 + spin + idle + (1 - intro) * -1.7;
+    rig.rotation.x = cfg.rx + py * 0.32 + Math.sin(t * 0.8) * 0.03;
+    rig.rotation.z = Math.sin(t * 0.6) * 0.015;
+    rig.position.y = Math.sin(t * 0.9) * 0.025;
+    rig.scale.setScalar(fit * (0.86 + 0.14 * intro) * (1 + hov * 0.035));
+    sh.position.set(0.06 - px * 0.05, -0.1 - py * 0.04 + rig.position.y * 0.4, -0.7);
+    sh.material.opacity = 0.16 * intro;
+    renderer.render(scene, cam);
+  }
+
+  layout();
+  box.classList.add("gl"); box.classList.remove("nogl");
+  let run = false, raf = 0, inView = false;
+  const loop = (now) => { frame(now); raf = run ? requestAnimationFrame(loop) : 0; };
+  const setRun = (v) => { run = v && !RM && !document.hidden; if (run && !raf) raf = requestAnimationFrame(loop); };
+  if (RM) frame(performance.now());
+  visible(box, (v) => { inView = v; setRun(v); });
+  document.addEventListener("visibilitychange", () => setRun(inView));
+  let rt;
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { layout(); if (RM) frame(performance.now()); }, 120); });
+}
+
 // ── arranque ─────────────────────────────────────────────────────────────
 if (canGL()) {
   const hero = document.querySelector("[data-hero]");
   const tape = document.querySelector("[data-tape]");
+  // los logos de cliente no dependen de la tipografía: arrancan ya
+  document.querySelectorAll("[data-logo3d]").forEach((el) => logoScene(el).catch((e) => { console.error(e); el.classList.add("nogl"); }));
   try { await Promise.race([document.fonts.load('700 100px "InterD"'), new Promise((r) => setTimeout(r, 2500))]); } catch (e) {}
   try { if (tape) tapeScene(tape); } catch (e) { console.error(e); tape && tape.classList.add("nogl"); }
   if (hero) heroScene(hero).catch((e) => { console.error(e); hero.classList.add("nogl"); });
 } else {
-  document.querySelectorAll("[data-hero],[data-tape]").forEach((el) => el.classList.add("nogl"));
+  document.querySelectorAll("[data-hero],[data-tape],[data-logo3d]").forEach((el) => el.classList.add("nogl"));
 }
