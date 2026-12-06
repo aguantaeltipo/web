@@ -311,6 +311,29 @@ ul,ol{padding:0;list-style:none}
 .cb:last-child{padding-bottom:0}
 .cb h2{font:600 1.2rem/1.35 "Inter";letter-spacing:-.015em}
 .cb p{color:rgba(0,0,0,.72);font-size:17px;line-height:1.6;max-width:56ch}
+/* servicios: ficha clásica (alcance fijo a la izquierda) y bloques que se encienden al pasar */
+.svc-meta{grid-column:1/span 4;position:sticky;top:calc(var(--nav) + 32px);margin:0}
+.svc-meta>div{padding-top:18px;border-top:1px solid #000}
+.svc-meta>div+div{margin-top:clamp(28px,3vw,40px)}
+.svc-meta dt{font:500 12px/1.5 "Inter";letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.svc-meta dd{margin:14px 0 0}
+.svc-inc{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.svc-inc li{display:grid;grid-template-columns:38px minmax(0,1fr);align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;font-weight:500;line-height:1.4;transition:color .3s,transform .45s var(--ease)}
+.svc-inc li:hover{color:var(--red);transform:translateX(6px)}
+.svc-n{font:500 12px/1 "Inter";letter-spacing:.06em;color:var(--red)}
+.svc-lang{font-size:15px;font-weight:500;line-height:1.5}
+.svc-blocks{grid-column:6/-1}
+.sb{position:relative;display:grid;grid-template-columns:52px minmax(0,2fr) minmax(0,4fr);gap:24px;padding:22px 0 clamp(52px,5.4vw,80px)}
+.sb:last-child{padding-bottom:0}
+.sb::before,.sb::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line)}
+.sb::after{height:2px;top:-.5px;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform 1.2s var(--io)}
+.sb.past::after{transform:none}
+.sb-n{font:600 1.2rem/1.35 "Inter";letter-spacing:-.015em;color:var(--red);font-variant-numeric:tabular-nums}
+.sb h2{font:600 1.2rem/1.35 "Inter";letter-spacing:-.015em}
+.sb p{max-width:56ch;color:rgba(0,0,0,.72);font-size:17px;line-height:1.6}
+.sb>*{transition:opacity .6s var(--ease),color .6s var(--ease)}
+.svc-blocks.act .sb:not(.on)>*{opacity:.26}
+.svc-blocks.act .sb.on h2{color:var(--red)}
 /* ficha técnica: placa de datos · alcance en índice · bloques apilados */
 .ficha{padding-top:var(--sec)}
 .spec{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:clamp(28px,3.4vw,52px) clamp(24px,3.4vw,52px) clamp(32px,3.6vw,56px);border-radius:var(--r);background:#000;color:#fff}
@@ -467,6 +490,8 @@ mark.todo{background:rgba(221,12,25,.1);color:var(--red);padding:0 5px;border-ra
   .case-meta{grid-column:1/-1}
   .svp-steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:32px}
   .case-blocks{grid-column:1/-1;margin-top:var(--head)}
+  .svc-meta{grid-column:1/-1;position:static}
+  .svc-blocks{grid-column:1/-1;margin-top:clamp(48px,7vw,72px)}
   .scope-h{grid-column:1/-1;position:static;display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
   .scope-k{margin:0;font-size:clamp(4.5rem,14vw,8rem)}
   .scope-g{grid-column:1/-1;margin-top:var(--head)}
@@ -491,6 +516,8 @@ mark.todo{background:rgba(221,12,25,.1);color:var(--red);padding:0 5px;border-ra
   .hfb-2{height:18svh;right:auto;left:10%;top:66%}
   .cards{grid-template-columns:1fr}
   .card{min-height:0}
+  .sb{grid-template-columns:40px minmax(0,1fr);gap:10px 12px;padding-bottom:44px}
+  .sb p{grid-column:2;font-size:16px}
   .spec{grid-template-columns:1fr;padding-top:24px;padding-bottom:12px}
   .spec-c{padding:20px 0;border-left:0;border-top:1px solid rgba(255,255,255,.16)}
   .spec-c:first-child{padding-top:4px;border-top:0}
