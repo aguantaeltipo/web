@@ -777,10 +777,10 @@ async function logoScene(box) {
   cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, s: spin, t: performance.now(), v: 0 }; cv.setPointerCapture(e.pointerId); box.classList.add("grab"); });
   cv.addEventListener("pointermove", (e) => {
     if (!drag) return;
-    const now = performance.now(), ns = drag.s + (e.clientX - drag.x) * 0.012;
+    const now = performance.now(), dx = (e.clientX - drag.x) * 0.006, ns = drag.s + 0.7 * Math.tanh(dx / 0.7);
     drag.v = (ns - spin) / Math.max(0.008, (now - drag.t) / 1000); drag.t = now; spin = ns;
   });
-  const up = () => { if (!drag) return; sv = clamp(drag.v, -14, 14); drag = null; box.classList.remove("grab"); };
+  const up = () => { if (!drag) return; sv = clamp(drag.v, -3, 3); drag = null; box.classList.remove("grab"); };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 
   function frame(now) {
@@ -788,21 +788,20 @@ async function logoScene(box) {
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
     const t = (now - t0) / 1000;
     const intro = RM ? 1 : ease(clamp(t / 1.6, 0, 1));
-    const st = 1 - Math.pow(1 - 0.07, dt * 60);
+    const st = 1 - Math.pow(1 - 0.045, dt * 60);
     px = lerp(px, tx, st); py = lerp(py, ty, st);
     hov = lerp(hov, over ? 1 : 0, st);
     if (!drag) {
-      // muelle hacia la vuelta completa más cercana
-      const home = Math.round(spin / (Math.PI * 2)) * Math.PI * 2;
-      sv += (home - spin) * 16 * dt; sv *= Math.pow(0.035, dt); spin += sv * dt;
+      // muelle suave de vuelta a la posición de reposo
+      sv += -spin * 22 * dt; sv *= Math.pow(0.004, dt); spin += sv * dt;
     }
-    const idle = FINE ? 0 : Math.sin(t * 0.55) * 0.28;
-    rig.rotation.y = cfg.ry + px * 0.55 + spin + idle + (1 - intro) * -1.7;
-    rig.rotation.x = cfg.rx + py * 0.32 + Math.sin(t * 0.8) * 0.03;
-    rig.rotation.z = Math.sin(t * 0.6) * 0.015;
-    rig.position.y = Math.sin(t * 0.9) * 0.025;
-    rig.scale.setScalar(fit * (0.86 + 0.14 * intro) * (1 + hov * 0.035));
-    sh.position.set(0.06 - px * 0.05, -0.1 - py * 0.04 + rig.position.y * 0.4, -0.7);
+    const idle = FINE ? 0 : Math.sin(t * 0.5) * 0.1;
+    rig.rotation.y = cfg.ry + px * 0.18 + spin + idle + (1 - intro) * -0.9;
+    rig.rotation.x = cfg.rx + py * 0.1 + Math.sin(t * 0.7) * 0.015;
+    rig.rotation.z = Math.sin(t * 0.6) * 0.006;
+    rig.position.y = Math.sin(t * 0.9) * 0.012;
+    rig.scale.setScalar(fit * (0.94 + 0.06 * intro) * (1 + hov * 0.015));
+    sh.position.set(0.06 - px * 0.02, -0.1 - py * 0.015 + rig.position.y * 0.4, -0.7);
     sh.material.opacity = 0.16 * intro;
     renderer.render(scene, cam);
   }
