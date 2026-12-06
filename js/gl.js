@@ -260,8 +260,7 @@ async function heroScene(hero) {
     });
     // mismo rojo en todos: el color del vidrio depende del grosor, así que la absorción va en proporción al tamaño
     const sMax = Math.max(...objs.map((o) => o.base.s));
-    const tall = W / H <= 1.05;
-    objs.forEach((o) => { o.m.material.attenuationDistance = tall ? 0.5 * (o.base.s / sMax) : 0.5; });
+    objs.forEach((o) => { o.m.material.attenuationDistance = 0.5 * (o.base.s / sMax); });
     drawText();
   }
 
