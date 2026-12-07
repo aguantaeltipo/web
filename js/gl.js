@@ -253,7 +253,7 @@ async function heroScene(hero) {
       const ld = hero.querySelector(".case-lead");
       const top = ld ? ld.getBoundingClientRect().bottom - r.top : 0, band = H - top;
       if (ld && band > 160) {
-        const big = Math.min(band * 1.1, W * 0.95);
+        const big = Math.min(band * 0.66, W * 0.6);  // de frente el símbolo ocupa casi tanto de ancho como de alto
         lay = [{ x: 0.5, y: (top + band * 0.5) / H, h: big / H, rz: -0.45, ry: 0.26, rx: 0.08, z: 1.6 }];
       }
     }
