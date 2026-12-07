@@ -85,7 +85,7 @@ function symbolGeometry(depth = 0.13) {
 }
 
 // ── estudio de luz (entorno) para reflejos limpios ───────────────────────
-function studioEnv(renderer, warm = false) {
+function studioEnv(renderer, warm = false, blur = 0.035) {
   const s = new THREE.Scene();
   const room = new THREE.Mesh(new THREE.BoxGeometry(12, 12, 12), new THREE.MeshBasicMaterial({ color: 0x9a9a9a, side: THREE.BackSide }));
   s.add(room);
@@ -101,7 +101,7 @@ function studioEnv(renderer, warm = false) {
   panel(3, 6, 0, 0, -5.8, 0.06, 0x000000);
   if (warm) panel(3, 3, 4, -2, 4, 1.2, 0xffe6e6);
   const pm = new THREE.PMREMGenerator(renderer);
-  const tex = pm.fromScene(s, 0.035).texture;
+  const tex = pm.fromScene(s, blur).texture;
   pm.dispose();
   return tex;
 }
@@ -662,8 +662,8 @@ function tapeScene(sec) {
    El isologo del cliente, extruido desde su SVG y lacado, que sigue al cursor;
    se puede arrastrar para girarlo y vuelve solo a su sitio. */
 const LOGOS = {
-  explora: { src: "/img/projectes/explora-simbol-blanc.svg", fill: "#101418", dot: "#1B4DF5", depth: 0.12, bevel: 0.012, ry: -0.42, rx: 0.1, sh: "27,77,245" },
-  lluesc: { src: "/img/projectes/lluesc-logo.svg", depth: 0.05, bevel: 0.01, thin: [5], ry: -0.36, rx: 0.08, sh: "45,45,43" }
+  explora: { src: "/img/projectes/explora-simbol-blanc.svg", fill: "#101418", dot: "#1B4DF5", depth: 0.12, bevel: 0.012, ry: -0.42, rx: 0.1 },
+  lluesc: { src: "/img/projectes/lluesc-logo.svg", depth: 0.05, bevel: 0.01, thin: [5], ry: -0.36, rx: 0.08 }
 };
 
 // trazados SVG absolutos (M L H V Q Z) → subtrazados de Three.js (y hacia arriba)
@@ -720,7 +720,8 @@ async function logoScene(box) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene();
-  scene.environment = studioEnv(renderer);
+  // reflejos muy difuminados: que no se lean los paneles del estudio como formas en el lacado
+  scene.environment = studioEnv(renderer, false, 0.09);
   const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
   cam.position.set(0, 0, 4);
 
@@ -735,14 +736,14 @@ async function logoScene(box) {
   Array.from(svg.querySelectorAll("path")).forEach((el, idx) => {
     const thin = (cfg.thin || []).includes(idx);
     const geo = new THREE.ExtrudeGeometry(svgShapes(svgPaths(el.getAttribute("d"))), thin
-      ? { depth: D * 0.4, bevelEnabled: false, curveSegments: 8 }
-      : { depth: D, bevelEnabled: true, bevelThickness: B * 1.4, bevelSize: B, bevelSegments: 5, curveSegments: 10 });
+      ? { depth: D * 0.4, bevelEnabled: false, curveSegments: 24 }
+      : { depth: D, bevelEnabled: true, bevelThickness: B * 1.4, bevelSize: B, bevelSegments: 8, curveSegments: 28 });
     geo.translate(0, 0, -D / 2);
     logo.add(new THREE.Mesh(geo, lac(cfg.fill || colOf(el))));
   });
   svg.querySelectorAll("circle").forEach((el) => {
     const r = +el.getAttribute("r");
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), lac(cfg.dot || colOf(el)));
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 96, 64), lac(cfg.dot || colOf(el)));
     m.position.set(+el.getAttribute("cx"), -el.getAttribute("cy"), 0);
     logo.add(m);
   });
@@ -752,17 +753,6 @@ async function logoScene(box) {
   const w = sz.x / S, h = sz.y / S;
   const rig = new THREE.Group(); rig.add(logo); scene.add(rig);
 
-  // sombra: la silueta del propio logo, desenfocada y teñida con su color
-  const sc = document.createElement("canvas"); sc.width = 512; sc.height = Math.round(512 * vb[3] / vb[2]);
-  const sx = sc.getContext("2d"), k = 512 / vb[2] * 0.8;
-  sx.filter = "blur(14px)"; sx.fillStyle = `rgba(${cfg.sh},.85)`;
-  sx.setTransform(k, 0, 0, k, -vb[0] * k + 51.2, -vb[1] * k + sc.height * 0.1);
-  svg.querySelectorAll("path").forEach((el) => sx.fill(new Path2D(el.getAttribute("d"))));
-  svg.querySelectorAll("circle").forEach((el) => { sx.beginPath(); sx.arc(+el.getAttribute("cx"), +el.getAttribute("cy"), +el.getAttribute("r"), 0, Math.PI * 2); sx.fill(); });
-  const stex = new THREE.CanvasTexture(sc); stex.colorSpace = THREE.SRGBColorSpace;
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(vb[2] / S / 0.8, vb[3] / S / 0.8),
-    new THREE.MeshBasicMaterial({ map: stex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.16 }));
-  sh.position.z = -0.7; scene.add(sh);
 
   let fit = 1;
   function layout() {
@@ -771,7 +761,7 @@ async function logoScene(box) {
     cam.aspect = r.width / Math.max(1, r.height); cam.updateProjectionMatrix();
     const [vw, vh] = viewSize(cam, cam.position.z);
     fit = Math.min(0.74 * vw / w, 0.74 * vh / h);
-    rig.scale.setScalar(fit); sh.scale.setScalar(fit);
+    rig.scale.setScalar(fit);
   }
 
   // interacción: sigue al cursor, se arrastra para girar y vuelve con un muelle
@@ -810,8 +800,6 @@ async function logoScene(box) {
     rig.rotation.z = Math.sin(t * 0.6) * 0.006;
     rig.position.y = Math.sin(t * 0.9) * 0.012;
     rig.scale.setScalar(fit * (0.94 + 0.06 * intro) * (1 + hov * 0.015));
-    sh.position.set(0.06 - px * 0.02, -0.1 - py * 0.015 + rig.position.y * 0.4, -0.7);
-    sh.material.opacity = 0.16 * intro;
     renderer.render(scene, cam);
   }
 
