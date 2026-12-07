@@ -19,20 +19,14 @@
     ins.forEach(function (el) { io.observe(el); });
   } else ins.forEach(function (el) { el.classList.add("is-in"); });
 
-  // ── servicios: el bloque que se lee se enciende y la línea roja marca lo recorrido ──
+  // ── ficha técnica: la línea roja de cada bloque se dibuja al recorrerlo ──
   var sbs = $$("[data-sb]");
   if (sbs.length && !RM) {
-    sbs[0].parentNode.classList.add("act");
     var sbTick = false;
     var sbRun = function () {
       sbTick = false;
-      var mid = window.innerHeight * 0.55, cur = 0;
-      sbs.forEach(function (el, i) {
-        var past = el.getBoundingClientRect().top < mid;
-        el.classList.toggle("past", past);
-        if (past) cur = i;
-      });
-      sbs.forEach(function (el, i) { el.classList.toggle("on", i === cur); });
+      var mid = window.innerHeight * 0.55;
+      sbs.forEach(function (el) { el.classList.toggle("past", el.getBoundingClientRect().top < mid); });
     };
     window.addEventListener("scroll", function () { if (!sbTick) { sbTick = true; requestAnimationFrame(sbRun); } }, { passive: true });
     window.addEventListener("resize", sbRun); sbRun();
@@ -148,7 +142,7 @@
   lives.forEach(function (live) {
     var view = $(".dev-view", live), fr = $("iframe", view), act = $(".dev-act", live), btns = $$(".live-sw button", live);
     // en el móvil se enseña siempre la web de escritorio (la versión móvil en una caja apaisada no es la experiencia real)
-    var mode = live.getAttribute("data-fixed") || "desk";
+    var mode = "desk";
     var IW = { desk: 1280, mob: 390 };
     var fit = function () {
       var w = view.clientWidth, h = view.clientHeight; if (!w || !h) return;
@@ -164,7 +158,7 @@
       } else fit();
     };
     setMode(mode, false);
-    if (!live.getAttribute("data-fixed")) MOBILE.addEventListener("change", function (m) { if (m.matches && live.getAttribute("data-mode") !== "desk") setMode("desk", false); });
+    MOBILE.addEventListener("change", function (m) { if (m.matches && live.getAttribute("data-mode") !== "desk") setMode("desk", false); });
     btns.forEach(function (b) { b.addEventListener("click", function () { var m = b.getAttribute("data-mode"); if (m !== live.getAttribute("data-mode")) setMode(m, true); }); });
     if ("ResizeObserver" in window) new ResizeObserver(function () { if (!live.classList.contains("sw")) fit(); }).observe(view);
     else window.addEventListener("resize", fit);
