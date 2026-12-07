@@ -248,6 +248,15 @@ async function heroScene(hero) {
         { x: 0.83, y: (top + band * 0.12) / H, h: small / H, rz: 0.16, ry: -0.26, rx: -0.06, z: 2.2 }
       ];
     }
+    // servicios en vertical: el vidrio ocupa el hueco que queda bajo la entradilla
+    if (lay === LAY.tall && hero.dataset.glass === "svc") {
+      const ld = hero.querySelector(".case-lead");
+      const top = ld ? ld.getBoundingClientRect().bottom - r.top : 0, band = H - top;
+      if (ld && band > 160) {
+        const big = Math.min(band * 1.1, W * 0.95);
+        lay = [{ x: 0.5, y: (top + band * 0.5) / H, h: big / H, rz: -0.45, ry: 0.26, rx: 0.08, z: 1.6 }];
+      }
+    }
     objs.forEach((o) => {
       const L = lay[o.i], d = cam.position.z - L.z, [w2, h2] = viewSize(cam, d);
       o.base = { x: (L.x - 0.5) * w2, y: (0.5 - L.y) * h2, z: L.z, s: L.h * h2, rz: L.rz, ry: L.ry, rx: L.rx, w2, h2 };
