@@ -1,0 +1,67 @@
+# Aguanta el tipo
+
+> Aguanta el tipo es un estudio de branding y diseño web con sede en Santpedor (Bages, Barcelona). Estrategia de marca, identidad visual y desarrollo web a medida para empresas que exigen a su imagen el mismo rigor que a su trabajo.
+
+El nombre del estudio es «Aguanta el tipo» (también «Aguanta el tipo Studio»). Trabaja en castellano, catalán e inglés, y con empresas sin limitación geográfica: las reuniones clave son presenciales, con desplazamiento a las instalaciones del cliente, y el seguimiento se hace también por videollamada.
+
+- Web: https://aguantaeltipo.com/ (castellano) · https://aguantaeltipo.com/ca/ (catalán)
+- Contacto: studio@aguantaeltipo.com · formulario en https://aguantaeltipo.com/#contacto
+- Instagram: https://www.instagram.com/aguantaeltipo.studio/
+- Equipo: Jan Vivó (CEO y fundador), Biel Escarrà (Cofundador y director)
+
+## Servicios
+
+### [Branding para empresas](https://aguantaeltipo.com/branding/)
+
+Estrategia de marca e identidad visual corporativa: un sistema coherente, documentado y preparado para aplicarse con precisión en cualquier soporte.
+
+Alcance: Auditoría de marca y análisis competitivo; Posicionamiento y arquitectura de mensajes; Logotipo, isotipo y versiones; Sistema cromático y tipográfico; Recursos gráficos y aplicaciones; Papelería corporativa; Manual de identidad corporativa; Archivos finales en formatos vectoriales.
+
+**¿Qué comprende un proyecto de identidad corporativa?** Auditoría y estrategia de marca, diseño del logotipo y del sistema visual (color, tipografía y recursos gráficos), aplicaciones y papelería corporativa, y un manual de identidad. El alcance se define en la propuesta según las necesidades de cada empresa.
+
+**¿Es posible actualizar una marca existente sin rediseñarla por completo?** Sí. La auditoría inicial determina si la identidad requiere una evolución, que conserva los elementos reconocibles, o un rediseño integral. La recomendación se justifica por escrito.
+
+**¿Quién es el propietario de la identidad?** El cliente. Al cierre del proyecto se entregan todos los archivos finales y el manual de identidad, sin restricciones de uso.
+
+**¿Desarrollan también la web corporativa?** Sí. La identidad y la web pueden abordarse en un mismo proyecto, como en el caso de Explora, lo que garantiza la coherencia entre ambos soportes.
+
+**¿Con qué empresas trabajan?** El estudio tiene su sede en Santpedor (Bages) y trabaja con empresas sin limitación geográfica. Las reuniones clave se celebran de forma presencial, con desplazamiento a las instalaciones del cliente, y el seguimiento del proyecto se realiza también por videollamada.
+
+### [Diseño web a medida](https://aguantaeltipo.com/diseno-web/)
+
+Diseño y desarrollo web sin plantillas: arquitectura de información, interfaz y código propios, con rendimiento, accesibilidad y SEO técnico integrados desde la base.
+
+Alcance: Arquitectura de información y contenidos; Diseño de interfaz (UI) y experiencia de usuario (UX); Desarrollo front-end a medida; Optimización de rendimiento (Core Web Vitals); Accesibilidad según pautas WCAG; SEO técnico y datos estructurados; Sitios multilingües con hreflang; Publicación, formación y traspaso.
+
+**¿Utilizan plantillas o constructores visuales?** No. Cada web se diseña y se programa a medida, a partir de la identidad de la marca y de los objetivos del proyecto. Esto permite controlar el rendimiento, la accesibilidad y el SEO técnico sin las limitaciones de una plantilla.
+
+**¿Qué incluye el SEO técnico?** HTML semántico, títulos y metadescripciones por página, datos estructurados schema.org, mapa del sitio, URL limpias, versiones lingüísticas enlazadas mediante hreflang y optimización del rendimiento de carga.
+
+**¿La web puede estar en varios idiomas?** Sí. Los sitios multilingües se plantean desde la arquitectura, con una URL propia para cada versión lingüística, como en esta misma web, en castellano y catalán.
+
+**¿Podremos actualizar los contenidos?** Sí. La solución de gestión se define según la frecuencia de actualización prevista y, al publicar, se imparte la formación necesaria al equipo del cliente.
+
+**¿Desarrollan también la identidad de marca?** Sí. Si la empresa necesita una identidad nueva o una evolución de la actual, marca y web pueden abordarse en un mismo proyecto.
+
+**¿Con qué empresas trabajan?** El estudio tiene su sede en Santpedor (Bages) y trabaja con empresas sin limitación geográfica. Las reuniones clave se celebran de forma presencial, con desplazamiento a las instalaciones del cliente, y el seguimiento del proyecto se realiza también por videollamada.
+
+## Método de trabajo
+
+1. **Diagnóstico.** Auditoría de la marca y de su entorno competitivo, con un informe escrito de conclusiones y prioridades de actuación.
+2. **Estrategia.** Posicionamiento, arquitectura de mensajes y dirección creativa, definidos y validados antes de iniciar el diseño.
+3. **Diseño.** Identidad, sistema y web, con rondas de revisión pautadas y un calendario cerrado desde el inicio del proyecto.
+4. **Entrega.** Publicación, formación del equipo y entrega de todos los archivos finales. La propiedad del material es del cliente.
+
+## Proyectos
+
+- [Explora](https://aguantaeltipo.com/trabajo/explora/): Branding · Web Design, 2026. Una nueva identidad visual y una web estructurada en torno a lo que una escuela necesita saber para contratar una actividad. Sector: Talleres de ciencia y extraescolares para escuelas. Web: https://exploraciencia.com
+- [Lluesc Constructor](https://aguantaeltipo.com/trabajo/lluesc-constructor/): Web Design, 2026. Más de cuarenta años de oficio, trasladados a una web con la misma solidez. Sector: Constructora familiar · Osona. Web: https://lluescconstructor.cat
+
+## Páginas
+
+- [Inicio](https://aguantaeltipo.com/) · [català](https://aguantaeltipo.com/ca/)
+- [Branding para empresas](https://aguantaeltipo.com/branding/) · [català](https://aguantaeltipo.com/ca/branding/)
+- [Diseño web a medida](https://aguantaeltipo.com/diseno-web/) · [català](https://aguantaeltipo.com/ca/disseny-web/)
+- [Caso Explora](https://aguantaeltipo.com/trabajo/explora/) · [català](https://aguantaeltipo.com/ca/treball/explora/)
+- [Caso Lluesc Constructor](https://aguantaeltipo.com/trabajo/lluesc-constructor/) · [català](https://aguantaeltipo.com/ca/treball/lluesc-constructor/)
+- [Política de privacidad](https://aguantaeltipo.com/privacidad/) · [català](https://aguantaeltipo.com/ca/privacitat/)
