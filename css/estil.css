@@ -166,10 +166,10 @@ ul,ol{padding:0;list-style:none}
 .dev-url:hover{color:var(--red)}
 .live[data-mode="mob"] .dev-bar{height:0;opacity:0;border:0}
 .dev-view{position:relative;flex:1;min-height:0;overflow:hidden;background:#f6f6f6}
-.dev-view iframe{position:absolute;left:0;top:0;z-index:1;border:0;transform-origin:0 0;background:transparent;transition:opacity .3s;pointer-events:none}
+.dev-view iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff;transition:opacity .3s;pointer-events:none}
 .live.on iframe{pointer-events:auto}
 .live.sw iframe{opacity:0}
-.dev-act{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dev-act{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .dev-act span{padding:12px 20px;border-radius:999px;background:rgba(0,0,0,.82);color:#fff;font:600 14px/1 "Inter";opacity:0;transform:translateY(8px) scale(.96);transition:opacity .3s,transform .4s var(--ease);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .live:hover .dev-act span,.dev-act:focus-visible span{opacity:1;transform:none}
 .live.on .dev-act{display:none}
@@ -180,10 +180,6 @@ ul,ol{padding:0;list-style:none}
 .no-js .live-sw{display:none}
 /* táctil: captura real en lugar de la web en directo; se desliza despacio mientras se ve */
 .dev-poster{display:none}
-/* escritorio: la captura queda DEBAJO de la web en directo (iframe transparente): se ve hasta que la web
-   pinta su primer fotograma, y así su animación de entrada se ve entera; al cargar, la captura se retira */
-.live:not(.poster) .dev-poster{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;pointer-events:none}
-.live.ld .dev-poster{visibility:hidden}
 .live.poster iframe{display:none}
 .live.poster .dev-poster{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;animation:pan 24s ease-in-out infinite alternate paused}
 .live.poster.vis .dev-poster{animation-play-state:running}
