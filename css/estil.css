@@ -182,6 +182,9 @@ ul,ol{padding:0;list-style:none}
 .no-js .live-sw{display:none}
 /* táctil: captura real en lugar de la web en directo; se desliza despacio mientras se ve */
 .dev-poster{display:none}
+/* escritorio: la captura espera detrás mientras carga la web en directo (nunca un marco en blanco) */
+.live:not(.poster) .dev-poster{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;pointer-events:none;transition:opacity .4s,visibility 0s .4s}
+.live.ld .dev-poster{opacity:0;visibility:hidden}
 .live.poster iframe{display:none}
 .live.poster .dev-poster{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;animation:pan 24s ease-in-out infinite alternate paused}
 .live.poster.vis .dev-poster{animation-play-state:running}
