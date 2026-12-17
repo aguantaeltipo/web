@@ -176,11 +176,7 @@
     }
     // cargar la web solo cuando se acerca
     var loaded = false;
-    var load = function () {
-      if (loaded) return; loaded = true;
-      fr.addEventListener("load", function () { live.classList.add("ld"); }, { once: true });
-      fr.src = fr.getAttribute("data-src");
-    };
+    var load = function () { if (!loaded) { loaded = true; fr.src = fr.getAttribute("data-src"); } };
     if ("IntersectionObserver" in window) {
       var lo = new IntersectionObserver(function (es) {
         es.forEach(function (e) {
