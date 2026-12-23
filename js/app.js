@@ -21,12 +21,14 @@ const ask = () => { if (!tick) { tick = true; requestAnimationFrame(run); } };
 addEventListener("scroll", ask, { passive: true });
 addEventListener("resize", ask);
 
+if (!GL2) html.classList.add("no-gl");
+
 /* ── seda (React Bits · Silk): la misma de la portada en todas partes ── */
 $$("[data-silk]").forEach((el) => {
   const cv = $("canvas", el);
-  if (!GL2 || !cv) return;
+  if (!GL2 || !cv) { el.classList.add("off"); return; }
   if (silk(el, cv, { color: "#A80A14", sheenColor: "#e0444c", speed: RM ? 0 : 2.4, scale: 0.9, rotation: -0.35, depth: 0.5, sheen: 0.3, glow: 0.15, noiseIntensity: 0.6, ripple: 0.8, wave: 1,
-    dpr: FINE ? 0.55 : 0.6, mouseInteraction: true, interactionStrength: 0.9, clickRipple: false, preserve: !!el.closest("[data-stage],[data-glass]") }) !== false) el.classList.add("on");
+    dpr: FINE ? 0.55 : 0.6, mouseInteraction: true, interactionStrength: 0.9, clickRipple: false, preserve: !!el.closest("[data-stage],[data-glass]") }) !== false) el.classList.add("on"); else el.classList.add("off");
 });
 
 /* ── botones con canto de luz (React Bits · SpecularButton) ── */
@@ -237,7 +239,7 @@ if (hs && GL2) import("./symbol.js" + (new URL(import.meta.url)).search).then(({
   }, { passive: true });
   new IntersectionObserver((es) => { on = es[0].isIntersecting; if (on) go(); }).observe(hs);
   d.addEventListener("visibilitychange", go);
-  new ResizeObserver(size).observe(hs); size();
+  new ResizeObserver(size).observe(hs); size(); requestAnimationFrame(() => hs.classList.add("lit"));
 });
 
 /* ── casos: portátil y móvil ── */

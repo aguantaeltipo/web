@@ -499,6 +499,7 @@ export function silk(el, cv, opts) {
       dead = true;
       cancelAnimationFrame(raf);
       container.classList.remove('on');
+      container.classList.add('off');
       resizeObserver.disconnect();
       intersection.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
@@ -506,7 +507,7 @@ export function silk(el, cv, opts) {
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
     }, { once: true });
-    canvas.addEventListener('webglcontextrestored', () => { if (silk(el, cv, opts) !== false) container.classList.add('on'); }, { once: true });
+    canvas.addEventListener('webglcontextrestored', () => { if (silk(el, cv, opts) !== false) { container.classList.add('on'); container.classList.remove('off'); } }, { once: true });
     resize();
 
     let lastDpr = settingsRef.current.dpr;

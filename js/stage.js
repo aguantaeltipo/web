@@ -17,7 +17,7 @@ export function initStage(hero, { RM, FINE }) {
     c.textBaseline = "alphabetic";
     texts.forEach((t) => c.fillText(t.s, t.x, t.y));
   });
-  if (!sym) return;
+  if (!sym) { document.documentElement.classList.add("no-gl"); return; }
   hero.classList.add("gl");
   document.fonts.load('700 100px "InterD"').then(() => { fontOK = true; layout(); }).catch(() => {});
 
@@ -54,4 +54,5 @@ export function initStage(hero, { RM, FINE }) {
   document.addEventListener("visibilitychange", ask);
   new ResizeObserver(layout).observe(hero);
   layout();
+  requestAnimationFrame(() => hero.classList.add("lit"));
 }
