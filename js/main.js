@@ -19,24 +19,6 @@
     ins.forEach(function (el) { io.observe(el); });
   } else ins.forEach(function (el) { el.classList.add("is-in"); });
 
-  // ── ficha técnica: la línea roja de cada bloque se dibuja al recorrerlo ──
-  var sbs = $$("[data-sb]");
-  if (sbs.length && !RM) {
-    var sbTick = false;
-    var sbRun = function () {
-      sbTick = false;
-      var mid = window.innerHeight * 0.55;
-      sbs.forEach(function (el) { el.classList.toggle("past", el.getBoundingClientRect().top < mid); });
-    };
-    window.addEventListener("scroll", function () { if (!sbTick) { sbTick = true; requestAnimationFrame(sbRun); } }, { passive: true });
-    window.addEventListener("resize", sbRun); sbRun();
-  }
-
-  // ── si el 3D no llega, versión plana ─────────────────────
-  setTimeout(function () {
-    $$("[data-hero],[data-tape]").forEach(function (el) { if (!el.classList.contains("gl")) el.classList.add("nogl"); });
-  }, 7000);
-
   // ── navegación ───────────────────────────────────────────
   var bar = $(".nav");
   var onScroll = function () { if (bar) bar.classList.toggle("scrolled", window.scrollY > 4); };
@@ -59,24 +41,41 @@
   // ── menú móvil ───────────────────────────────────────────
   var mBtn = $(".menu-btn"), menu = $("#menu");
   if (mBtn && menu) {
-    var mLabel = $(".menu-l", mBtn), closeT;
+    var mLabel = $(".menu-l", mBtn), panel = $(".sm-panel", menu), closeT, tintT;
+    // con el menú abierto la página no se desplaza, pero la barra lateral se queda: si desapareciera, todo cambiaría de ancho y el logotipo de cristal daría un salto
+    var still = function (e) { if (e.cancelable && !(panel.contains(e.target) && panel.scrollHeight > panel.clientHeight + 1)) e.preventDefault(); };
+    var keys = function (e) { if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(e.key) || (e.key === " " && !e.target.closest("a,button"))) e.preventDefault(); };
+    var lock = function (on) {
+      var f = on ? "addEventListener" : "removeEventListener";
+      window[f]("wheel", still, { passive: false }); window[f]("touchmove", still, { passive: false }); window[f]("keydown", keys);
+      if (!FINE) body.style.overflow = on ? "hidden" : "";
+    };
     var setOpen = function (open) {
-      clearTimeout(closeT);
+      if (open === html.classList.contains("menu-open")) return;
+      clearTimeout(closeT); clearTimeout(tintT); lock(open);
+      // al salir, la cabecera conserva su color hasta que el panel blanco la ha dejado atrás
+      html.classList.toggle("menu-closing", !open); if (!open) tintT = setTimeout(function () { html.classList.remove("menu-closing"); }, RM ? 0 : 480);
       mBtn.setAttribute("aria-expanded", open ? "true" : "false");
       mLabel.textContent = mBtn.getAttribute(open ? "data-close" : "data-menu");
       html.classList.toggle("menu-open", open);
+      $$("main,footer").forEach(function (x) { x.inert = open; });
       if (open) {
         menu.hidden = false;
         requestAnimationFrame(function () { requestAnimationFrame(function () { menu.classList.add("open"); }); });
-        body.style.overflow = "hidden";
       } else {
         menu.classList.remove("open");
-        body.style.overflow = "";
-        closeT = setTimeout(function () { menu.hidden = true; }, RM ? 0 : 400);
+        closeT = setTimeout(function () { menu.hidden = true; }, RM ? 0 : 1450);
       }
     };
     mBtn.addEventListener("click", function () { setOpen(mBtn.getAttribute("aria-expanded") !== "true"); });
-    $$("a", menu).forEach(function (a) { a.addEventListener("click", function () { setOpen(false); }); });
+    // hacia otra página, primero sale el menú entero y después se cambia
+    $$("a", menu).concat($$(".nav a")).forEach(function (a) { a.addEventListener("click", function (e) {
+      if (!html.classList.contains("menu-open") || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      setOpen(false);
+      if (RM || a.target === "_blank" || a.origin !== location.origin || (a.hash && a.pathname === location.pathname)) return;
+      e.preventDefault(); var l = d.createElement("link"); l.rel = "prefetch"; l.href = a.href.split("#")[0]; d.head.appendChild(l);
+      setTimeout(function () { location.href = a.href; }, 1150);
+    }); });
     d.addEventListener("keydown", function (e) {
       if (!html.classList.contains("menu-open")) return;
       if (e.key === "Escape") { setOpen(false); mBtn.focus(); }
@@ -88,108 +87,6 @@
     });
     matchMedia("(min-width:1081px)").addEventListener("change", function (m) { if (m.matches) setOpen(false); });
   }
-
-  // ── tarjetas: giro 3D con inercia y foco rojo que sigue al cursor ──
-  if (FINE && !RM) $$("[data-tilt]").forEach(function (el) {
-    var max = 7, tx = 0, ty = 0, x = 0, y = 0, raf = 0, gx = 50, gy = 50;
-    var tick = function () {
-      x += (tx - x) * 0.08; y += (ty - y) * 0.08;
-      el.style.setProperty("--ry", (x * max * 2).toFixed(3) + "deg");
-      el.style.setProperty("--rx", (-y * max * 2).toFixed(3) + "deg");
-      raf = (Math.abs(tx - x) > 0.0006 || Math.abs(ty - y) > 0.0006) ? requestAnimationFrame(tick) : 0;
-    };
-    var go = function () { if (!raf) raf = requestAnimationFrame(tick); };
-    el.addEventListener("pointermove", function (e) {
-      var r = el.getBoundingClientRect();
-      gx = (e.clientX - r.left) / r.width * 100; gy = (e.clientY - r.top) / r.height * 100;
-      el.style.setProperty("--gx", gx.toFixed(1) + "%"); el.style.setProperty("--gy", gy.toFixed(1) + "%");
-      tx = clamp(gx / 100 - 0.5, -0.5, 0.5); ty = clamp(gy / 100 - 0.5, -0.5, 0.5); go();
-    });
-    el.addEventListener("pointerleave", function () { tx = ty = 0; go(); });
-  });
-
-  // ── tarjetas en táctil: sin cursor, el foco y el giro los mueve el scroll ──
-  // al cruzar la tarjeta el centro de la pantalla se enciende, el foco rojo la recorre y se inclina un poco
-  var tcards = $$("[data-tilt]");
-  if (!FINE && !RM && tcards.length) {
-    tcards.forEach(function (el) { el.classList.add("tc"); });
-    var cRaf = 0;
-    var cTick = function () {
-      cRaf = 0;
-      var vh = window.innerHeight;
-      tcards.forEach(function (el, i) {
-        var r = el.getBoundingClientRect();
-        // q: 0 cuando la tarjeta asoma por abajo, 1 cuando sale por arriba
-        var q = clamp((vh - r.top) / (vh + r.height), 0, 1);
-        var mid = (r.top + r.height / 2) / vh;
-        var lit = mid > 0.18 && mid < 0.82;
-        el.classList.toggle("lit", lit);
-        var gx = 50 + Math.sin(q * Math.PI * 1.6 + i * 1.2) * 34, gy = 12 + q * 76;
-        el.style.setProperty("--gx", gx.toFixed(1) + "%"); el.style.setProperty("--gy", gy.toFixed(1) + "%");
-        el.style.setProperty("--rx", ((0.5 - q) * 9).toFixed(2) + "deg");
-        el.style.setProperty("--ry", (Math.sin(q * Math.PI * 1.6 + i * 1.2) * 4).toFixed(2) + "deg");
-      });
-    };
-    var cGo = function () { if (!cRaf) cRaf = requestAnimationFrame(cTick); };
-    window.addEventListener("scroll", cGo, { passive: true });
-    window.addEventListener("resize", cGo);
-    cGo();
-  }
-
-  // ── porfolio: la web real, en directo ────────────────────
-  var lives = $$("[data-live]");
-  var MOBILE = matchMedia("(max-width:760px)");
-  lives.forEach(function (live) {
-    var view = $(".dev-view", live), fr = $("iframe", view), act = $(".dev-act", live), btns = $$(".live-sw button", live);
-    // en el móvil se enseña siempre la web de escritorio (la versión móvil en una caja apaisada no es la experiencia real)
-    var mode = "desk";
-    var IW = { desk: 1280, mob: 390 };
-    var fit = function () {
-      var w = view.clientWidth, h = view.clientHeight; if (!w || !h) return;
-      var iw = IW[live.getAttribute("data-mode")] || 1280, s = w / iw;
-      fr.style.width = iw + "px"; fr.style.height = (h / s) + "px"; fr.style.transform = "scale(" + s + ")";
-    };
-    var setMode = function (m, anim) {
-      live.setAttribute("data-mode", m);
-      btns.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-mode") === m ? "true" : "false"); });
-      if (anim && !RM) {
-        live.classList.add("sw");
-        setTimeout(function () { fit(); live.classList.remove("sw"); }, 820);
-      } else fit();
-    };
-    setMode(mode, false);
-    MOBILE.addEventListener("change", function (m) { if (m.matches && live.getAttribute("data-mode") !== "desk") setMode("desk", false); });
-    btns.forEach(function (b) { b.addEventListener("click", function () { var m = b.getAttribute("data-mode"); if (m !== live.getAttribute("data-mode")) setMode(m, true); }); });
-    if ("ResizeObserver" in window) new ResizeObserver(function () { if (!live.classList.contains("sw")) fit(); }).observe(view);
-    else window.addEventListener("resize", fit);
-    // táctil: nunca la web en directo (en el iPhone, una web viva de escritorio dentro de la página
-    // agota la memoria y Safari recarga todo); una captura real que se desliza despacio, y al tocar
-    // se abre la web de verdad en otra pestaña
-    if (!FINE) {
-      live.classList.add("poster");
-      $("span", act).textContent = act.getAttribute("data-open");
-      act.addEventListener("click", function () { window.open(fr.getAttribute("data-src"), "_blank", "noopener"); });
-      if ("IntersectionObserver" in window) new IntersectionObserver(function (es) {
-        es.forEach(function (e) { live.classList.toggle("vis", e.isIntersecting); });
-      }).observe(live);
-      return;
-    }
-    // cargar la web solo cuando se acerca
-    var loaded = false;
-    var load = function () { if (!loaded) { loaded = true; fr.src = fr.getAttribute("data-src"); } };
-    if ("IntersectionObserver" in window) {
-      var lo = new IntersectionObserver(function (es) {
-        es.forEach(function (e) {
-          if (e.isIntersecting) load();
-          else live.classList.remove("on");
-        });
-      }, { rootMargin: "60% 0px 60% 0px" });
-      lo.observe(live);
-    } else load();
-    // activar: un clic para navegar; al salir, la página vuelve a hacer scroll normal
-    act.addEventListener("click", function () { live.classList.add("on"); fr.setAttribute("tabindex", "0"); try { fr.focus(); } catch (x) {} });
-    live.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") { live.classList.remove("on"); fr.setAttribute("tabindex", "-1"); } });
-  });
 
   // ── formulario ───────────────────────────────────────────
   var form = $("[data-form]");
