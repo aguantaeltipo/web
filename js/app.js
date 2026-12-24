@@ -196,17 +196,21 @@ $$("[data-ow]").forEach((sec) => {
   new ResizeObserver(size).observe(pin); size();
 });
 
-/* ── proceso: las cuatro fases siempre a la vista; se encienden de una en una ── */
+/* ── proceso: las cuatro fases siempre a la vista; se encienden de una en una y su título se pinta de rojo al bajar ── */
 const pr = $("[data-pr]");
 if (pr && !RM) {
-  const li = $$(".pr-step", pr), reel = $(".pr-reel", pr), pin = $(".pr-pin", pr), n = li.length;
+  const li = $$(".pr-step", pr), reel = $(".pr-reel", pr), pin = $(".pr-pin", pr), n = li.length, hd = li.map((l) => $("h3", l)), was = [];
   let cur = -1;
   pr.classList.add("is-live");
   fns.push((vh) => {
     const r = pr.getBoundingClientRect(), room = r.height - pin.offsetHeight;
     // con sitio para clavarse, según el recorrido; en móvil, según la altura a la que está cada fase
-    const i = room > 40 ? Math.min(n - 1, Math.floor(clamp(-r.top / room, 0, 0.999) * n))
-      : Math.max(0, li.filter((l) => l.getBoundingClientRect().top < vh * 0.62).length - 1);
+    const pinned = room > 40, at = clamp(-r.top / room, 0, 1) * n, tops = pinned ? [] : li.map((l) => l.getBoundingClientRect().top);
+    const i = pinned ? Math.min(n - 1, Math.floor(at)) : Math.max(0, tops.filter((y) => y < vh * 0.62).length - 1);
+    hd.forEach((h, k) => {
+      const p = (pinned ? clamp((at - k) / 0.82) : clamp((vh * 0.62 - tops[k]) / (vh * 0.27))).toFixed(3);
+      if (p !== was[k]) h.style.setProperty("--p", was[k] = p);
+    });
     if (i === cur) return;
     cur = i;
     li.forEach((l, k) => l.classList.toggle("on", k <= i));
