@@ -28,7 +28,7 @@ $$("[data-silk]").forEach((el) => {
   const cv = $("canvas", el);
   if (!GL2 || !cv) { el.classList.add("off"); return; }
   if (silk(el, cv, { color: "#A80A14", sheenColor: "#e0444c", speed: RM ? 0 : 2.4, scale: 0.9, rotation: -0.35, depth: 0.5, sheen: 0.3, glow: 0.15, noiseIntensity: 0.6, ripple: 0.8, wave: 1,
-    dpr: FINE ? 0.55 : 1.1, mouseInteraction: true, interactionStrength: 0.9, clickRipple: false, preserve: !!el.closest("[data-stage],[data-glass]") }) !== false) el.classList.add("on"); else el.classList.add("off");
+    dpr: FINE ? 0.55 : 1.1, mouseInteraction: true, interactionStrength: 0.9, clickRipple: false, melt: el.matches(".ct-silk") ? [0.44, 0.44] : el.matches(".cta-silk") ? [0.5, 0.5] : [0, 0], preserve: !!el.closest("[data-stage],[data-glass]") }) !== false) el.classList.add("on"); else el.classList.add("off");
 });
 
 /* ── botones con canto de luz (React Bits · SpecularButton) ── */

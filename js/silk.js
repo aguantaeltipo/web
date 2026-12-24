@@ -86,7 +86,17 @@ uniform vec3 uLight;
 uniform vec2 uStep;
 uniform float uPresence;
 uniform float uFade;
+uniform vec2 uMelt;
 out vec4 outColor;
+
+// el mismo fundido a negro que --f en estil.css, pero dibujado con la seda: así nunca puede verse el rojo sin fundir
+const vec2 MELT[16] = vec2[16](vec2(0.0, 1.0), vec2(0.08, 0.987), vec2(0.155, 0.951), vec2(0.225, 0.896), vec2(0.29, 0.825), vec2(0.353, 0.741), vec2(0.412, 0.648), vec2(0.471, 0.55), vec2(0.529, 0.45), vec2(0.588, 0.352), vec2(0.647, 0.259), vec2(0.71, 0.175), vec2(0.775, 0.104), vec2(0.845, 0.049), vec2(0.92, 0.013), vec2(1.0, 0.0));
+float melt(float dist, float size) {
+  if (size <= 0.0 || dist >= size) return 0.0;
+  float t = clamp(dist / size, 0.0, 1.0);
+  for (int i = 1; i < 16; i++) if (t <= MELT[i].x) return mix(MELT[i - 1].y, MELT[i].y, (t - MELT[i - 1].x) / (MELT[i].x - MELT[i - 1].x));
+  return 0.0;
+}
 
 float smootherstep01(float t) {
   t = clamp(t, 0.0, 1.0);
@@ -155,7 +165,8 @@ void main() {
     mask *= smootherstep01(vUv.y / edge) * smootherstep01((1.0 - vUv.y) / edge);
   }
   float alpha = uPresence * mask;
-  outColor = vec4(result * alpha, alpha);
+  float dark = max(melt(1.0 - vUv.y, uMelt.x), melt(vUv.y, uMelt.y));
+  outColor = vec4(result * alpha * (1.0 - dark) + vec3(12.0 / 255.0) * dark, alpha * (1.0 - dark) + dark);
 }`;
 
 const INTRO_SECONDS = 1.3;
@@ -214,7 +225,7 @@ const link = (gl, fragmentSource) => {
 
 
 export function silk(el, cv, opts) {
-  const settingsRef = { current: Object.assign({ speed: 5,scale: 1,color: '#7B7481',sheenColor: '#ffffff',noiseIntensity: 1.5,rotation: 0,sheen: 0.5,depth: 0.5,glow: 0.3,ripple: 1,wave: 1,variation: 0,mouseInteraction: true,interactionStrength: 1,clickRipple: true,intro: true,fade: 0,lightMode: false,paused: false }, opts || {}) };
+  const settingsRef = { current: Object.assign({ speed: 5,scale: 1,color: '#7B7481',sheenColor: '#ffffff',noiseIntensity: 1.5,rotation: 0,sheen: 0.5,depth: 0.5,glow: 0.3,ripple: 1,wave: 1,variation: 0,mouseInteraction: true,interactionStrength: 1,clickRipple: true,intro: true,fade: 0,melt: [0, 0],lightMode: false,paused: false }, opts || {}) };
   const containerRef = { current: el }, canvasRef = { current: cv }, wakeRef = { current: null };
     const container = containerRef.current;
     const canvas = canvasRef.current;
@@ -355,6 +366,7 @@ export function silk(el, cv, opts) {
       gl.uniform2f(c.uStep, view.ratio / canvas.width, view.ratio / canvas.height);
       gl.uniform1f(c.uPresence, presence);
       gl.uniform1f(c.uFade, s.fade);
+      gl.uniform2f(c.uMelt, s.melt[0], s.melt[1]);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.uniform1i(c.uBloom, 0);
@@ -486,8 +498,12 @@ export function silk(el, cv, opts) {
       if (visible) {
         last = 0;
         wake();
+      } else if (state.intro < 1) {
+        // la entrada es solo para lo que se ve al cargar la página: si la seda está fuera de la pantalla, ya queda desplegada
+        state.intro = 1;
+        render();
       }
-    });
+    }, { rootMargin: '25% 0px' });
     intersection.observe(container);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });

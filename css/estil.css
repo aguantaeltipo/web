@@ -218,6 +218,8 @@ html.menu-open .nav-cta.btn-spec,html.menu-closing .nav-cta.btn-spec{background:
 .sp.is-live .sp-h{white-space:nowrap;transform-origin:0 0;width:fit-content;will-change:transform}
 .sp.is-live .sp-b .sp-h{transform-origin:100% 0;margin-left:auto}
 .sp.is-live .sp-b .sp-in{width:max-content}.sp.is-live .sp-b .sp-more{width:0;min-width:100%}
+/* el botón se difumina con el scroll, como el texto: sin transición propia, que lo hacía reaparecer nítido un instante */
+.sp.is-live .btn-spec{transition:background-color .35s,transform .18s}
 .sp.is-live .sp-more{will-change:opacity;display:grid;justify-items:start;gap:clamp(24px,5svh,56px)}
 .sp.is-live .sp-more p{margin:clamp(16px,3.6svh,40px) 0 0;max-width:none;font-size:clamp(.94rem,1.2vw,1.4rem);text-wrap:balance}
 .sp.is-live .sp-more ul{margin:0;font-size:clamp(1.0625rem,min(1.35vw,2.4svh),1.4rem);line-height:1.72}
@@ -259,7 +261,9 @@ html.menu-open .nav-cta.btn-spec,html.menu-closing .nav-cta.btn-spec{background:
 
 /* ── contacto ── */
 .ct{position:relative;padding-block:clamp(130px,14vw,220px) clamp(110px,12vw,190px)}
-.ct-silk canvas,.cta-silk canvas{clip-path:inset(1px 0)} /* sin esto, con la pantalla al 150 % asoma una línea roja en el borde */
+/* aquí la seda ya se dibuja fundida a negro (silk.js, uMelt); las capas de encima quedan solo para cuando no hay seda */
+.ct-silk,.cta-silk{background:var(--ink)}
+.ct-silk.on::before,.ct-silk.on::after,.cta-silk.on::before,.cta-silk.on::after{display:none}
 .ct-silk::before,.cta-silk::before{top:-1px;height:44%;background:linear-gradient(to bottom,var(--f))}
 .ct-silk::after{height:44%}
 .ct>.wrap{position:relative;z-index:1}
