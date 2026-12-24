@@ -134,7 +134,7 @@ html.menu-open .nav-cta.btn-spec,html.menu-closing .nav-cta.btn-spec{background:
 .hero-h{--fs:min(calc((100vw - 2*var(--m))/6.1),25.5svh,262px);grid-row:2;font-size:var(--fs);line-height:1;white-space:nowrap;position:relative;width:max-content;justify-self:center;margin-block:-.137em}
 .hl{display:inline-block;will-change:transform}
 .hl:first-child{margin-left:-.05em}.hl:nth-of-type(2){margin-left:-.0186em}
-.hero-slot{position:absolute;right:.016em;top:.105em;height:.88em;width:calc(.88em*.766)}
+.hero-slot{position:absolute;right:.186em;top:-.015em;height:1.06em;width:calc(1.06em*.766)} /* en el hueco entre la «g» de Branding y el final de Design, un pelo a la derecha del centro */
 .slot-sym{height:100%;width:100%}
 /* el logotipo plano solo sale si no puede haber cristal; el cristal entra cuando ya hay seda que reflejar */
 .js:not(.rm):not(.no-gl) .slot-sym,.gl .slot-sym{visibility:hidden}
