@@ -121,7 +121,7 @@ html.menu-open .nav-cta.btn-spec,html.menu-closing .nav-cta.btn-spec{background:
 /* ── la seda: una sola tela, la de la portada, en todas partes; se funde con el negro sin corte ── */
 /* mientras llega, oscuro; el degradado rojo fijo queda solo para quien no puede ver la seda */
 .silk{position:absolute;inset:0;overflow:hidden;background:#0f080a}
-.silk.off,.no-js .silk{background:radial-gradient(120% 90% at 70% 20%,#7d0912,#2a070b 55%,#12060a)}
+.silk.off,.no-js .silk,.no-gl .silk:not(.on){background:radial-gradient(120% 90% at 70% 20%,#7d0912,#2a070b 55%,#12060a)}
 .silk canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s}
 .silk.on canvas{opacity:1}
 .silk::before,.silk::after{content:"";position:absolute;inset-inline:0;z-index:1;pointer-events:none}

@@ -11,7 +11,7 @@
   $$("[data-year]").forEach(function (el) { el.textContent = new Date().getFullYear(); });
 
   // si el cristal no ha podido arrancar, el logotipo plano ocupa su sitio
-  addEventListener("load", function () { setTimeout(function () { var h = $("[data-stage]"); if (h && !h.classList.contains("gl")) html.classList.add("no-gl"); }, 4000); });
+  addEventListener("load", function () { setTimeout(function () { var h = $("[data-stage]"), s = $(".hero-silk"); if ((h && !RM && !h.classList.contains("gl")) || (s && !s.classList.contains("on"))) html.classList.add("no-gl"); }, 4000); });
 
   // ── aparición ────────────────────────────────────────────
   var ins = $$("[data-in]");
