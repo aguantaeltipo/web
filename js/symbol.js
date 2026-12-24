@@ -3,7 +3,12 @@
 import * as THREE from "./vendor/three.module.min.js";
 
 const FINE = matchMedia("(hover:hover) and (pointer:fine)").matches;
-const PXR = Math.min(window.devicePixelRatio || 1, FINE ? 2 : 1.5);
+// el lienzo ocupa solo el recuadro del símbolo: así se dibuja a toda la resolución de la pantalla sin gastar de más
+const PXR = Math.min(3, Math.max(FINE ? 2 : 1, window.devicePixelRatio || 1)), ROOM = 1.5;
+/* vida propia: gira despacio sobre sí mismo y los reflejos lo recorren. En táctil no hay cursor que lo mueva, así que el giro es mayor y también responde al scroll */
+export const sway = (t, turn) => (FINE
+  ? { ry: Math.sin(t * 0.42) * 0.1, rx: Math.sin(t * 0.33 + 1) * 0.04, env: Math.sin(t * 0.36) * 0.5 }
+  : { ry: Math.sin(t * 0.62) * 0.36 + (turn || 0), rx: Math.sin(t * 0.47 + 1) * 0.13, env: Math.sin(t * 0.5) * 0.75 });
 
 // trazos originales del logotipo
 const PL = [[160, 144.7], [925, 1034.5], [160, 1938.9]];
@@ -40,7 +45,8 @@ function sweep(P, N = 128, M = 72) {
     idx.push(a, b, c, b, d, c);
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  g.setAttribute("aCap", new THREE.Float32BufferAttribute(rows.flatMap((r) => Array(M).fill(r[4] <= w - bev + 1e-6 ? 1 : 0)), 1)); g.computeVertexNormals(); // aCap: los dos cortes
   return g;
 }
 
@@ -69,7 +75,7 @@ export function createSymbol(cv, paint) {
   scene.environment = studio(renderer);
   cv.addEventListener("webglcontextrestored", () => { scene.environment = studio(renderer); }); // la luz del cristal se vuelve a generar si el sistema retiró la memoria gráfica
   const cam = new THREE.PerspectiveCamera(20, 1, 0.1, 100);
-  const DIST = 14, BACK = 0.9;
+  const DIST = 14, BACK = 0.9, THICK = 0.8;
   cam.position.z = DIST;
 
   // lo que hay detrás del cristal: solo lo ve la pasada de transmisión
@@ -91,8 +97,9 @@ export function createSymbol(cv, paint) {
   const rim = { value: 1 };
   glass.onBeforeCompile = (sh) => {
     sh.uniforms.uRim = rim;
-    sh.fragmentShader = sh.fragmentShader.replace("void main() {", "uniform float uRim;\nvoid main() {").replace("#include <opaque_fragment>",
-      "float fr = 1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);\n  outgoingLight += vec3(1.0, 0.985, 0.98) * (pow(fr, 1.7) * 0.95 + 0.03) * uRim;\n#include <opaque_fragment>");
+    sh.vertexShader = sh.vertexShader.replace("void main() {", "attribute float aCap;\nvarying float vCap;\nvoid main() {\n  vCap = aCap;");
+    sh.fragmentShader = sh.fragmentShader.replace("void main() {", "uniform float uRim;\nvarying float vCap;\nvoid main() {").replace("#include <opaque_fragment>",
+      "float fr = 1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);\n  outgoingLight += vec3(1.0, 0.985, 0.98) * (pow(fr, 1.7) * 0.95 + 0.03) * uRim;\n  outgoingLight = mix(outgoingLight, outgoingLight / (1.0 + outgoingLight * 2.4), vCap); // el corte es plano: sin esto refleja una mancha blanca\n#include <opaque_fragment>");
   };
   const solid = new THREE.MeshPhysicalMaterial({
     color: 0xdd0c19, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.2, envMapIntensity: 0.42, specularIntensity: 0.4,
@@ -102,9 +109,16 @@ export function createSymbol(cv, paint) {
   const A = new THREE.Mesh(gl, glass), B = new THREE.Mesh(gr, glass);
   g.add(A, B); scene.add(g);
   const white = new THREE.Color(0xffffff), red = new THREE.Color(0xdd0c19), lite = new THREE.Color("#ffd4d6");
-  let W = 1, H = 1, u = 1;
+  let W = 1, H = 1, u = 1, bx = 0, by = 0, key = "";
 
-  return {
+  const api = {
+    // coloca el recuadro alrededor del centro (x, y) para un símbolo de altura h; devuelve su esquina, para pintar lo que hay detrás
+    frame(x, y, h) {
+      const S = Math.ceil(h * ROOM / 2) * 2, l = Math.round(x - S / 2), t = Math.round(y - S / 2), k = l + "," + t + "," + S;
+      if (k === key) return; key = k; bx = l; by = t;
+      Object.assign(cv.style, { left: l + "px", top: t + "px", right: "auto", bottom: "auto", width: S + "px", height: S + "px" });
+      if (S !== W) api.size(S, S);
+    },
     size(w, h) {
       W = w; H = h;
       renderer.setSize(w, h, false);
@@ -114,7 +128,7 @@ export function createSymbol(cv, paint) {
       if (plane) {
         const k = (DIST + BACK) / DIST;
         plane.scale.set(vh * cam.aspect * k, vh * k, 1);
-        const s = Math.min(1, 1200 / w);
+        const s = Math.min(PXR, 1200 / w);
         tc.width = Math.round(w * s); tc.height = Math.round(h * s);
         tex.dispose();
       }
@@ -131,15 +145,16 @@ export function createSymbol(cv, paint) {
         glass.emissive.copy(white).lerp(red, rq); glass.emissiveIntensity = 0.02 + 0.53 * p.red;
         glass.envMapIntensity = 1.25 - 0.83 * p.red; glass.clearcoat = 1 - 0.45 * p.red; glass.specularIntensity = 1 - 0.6 * p.red; glass.roughness = 0.04 + 0.38 * p.red;
         // el grosor óptico acompaña al tamaño
-        glass.thickness = Math.min(1.2, p.h * u * 0.3);
+        glass.thickness = THICK;
         if (paint) {
           ctx.setTransform(tc.width / W, 0, 0, tc.height / H, 0, 0);
-          paint(ctx, W, H); tex.needsUpdate = true;
+          ctx.translate(-bx, -by); paint(ctx); tex.needsUpdate = true;
         }
       }
       if (plane) plane.visible = !isRed;
       const s = p.h * u;
-      g.position.set((p.x - W / 2) * u, (H / 2 - p.y) * u, 0);
+      g.position.set((p.x - bx - W / 2) * u, (H / 2 - p.y + by) * u, 0);
+      scene.environmentRotation.set(0, p.env || 0, 0);
       g.scale.setScalar(s);
       g.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0);
       A.position.x = -(p.sep || 0) / p.h; B.position.x = (p.sep || 0) / p.h;
@@ -147,4 +162,5 @@ export function createSymbol(cv, paint) {
       renderer.render(scene, cam);
     }
   };
+  return api;
 }

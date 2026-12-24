@@ -28,7 +28,7 @@ $$("[data-silk]").forEach((el) => {
   const cv = $("canvas", el);
   if (!GL2 || !cv) { el.classList.add("off"); return; }
   if (silk(el, cv, { color: "#A80A14", sheenColor: "#e0444c", speed: RM ? 0 : 2.4, scale: 0.9, rotation: -0.35, depth: 0.5, sheen: 0.3, glow: 0.15, noiseIntensity: 0.6, ripple: 0.8, wave: 1,
-    dpr: FINE ? 0.55 : 0.6, mouseInteraction: true, interactionStrength: 0.9, clickRipple: false, preserve: !!el.closest("[data-stage],[data-glass]") }) !== false) el.classList.add("on"); else el.classList.add("off");
+    dpr: FINE ? 0.55 : 1.1, mouseInteraction: true, interactionStrength: 0.9, clickRipple: false, preserve: !!el.closest("[data-stage],[data-glass]") }) !== false) el.classList.add("on"); else el.classList.add("off");
 });
 
 /* ── botones con canto de luz (React Bits · SpecularButton) ── */
@@ -216,12 +216,12 @@ if (pr && !RM) {
 
 /* ── páginas de servicio: el símbolo entero, de cristal, sobre la seda ── */
 const hs = $("[data-glass]");
-if (hs && GL2) import("./symbol.js" + (new URL(import.meta.url)).search).then(({ createSymbol }) => {
+if (hs && GL2) import("./symbol.js" + (new URL(import.meta.url)).search).then(({ createSymbol, sway }) => {
   const cv = $(".sym-cv", hs), sk = $(".hero-silk canvas", hs), lead = $(".lead", hs);
-  const sym = createSymbol(cv, (c, w, h) => { c.fillStyle = "#12060a"; c.fillRect(0, 0, w, h); if (sk && sk.width > 1) c.drawImage(sk, 0, 0, w, sk.clientHeight); });
+  const sym = createSymbol(cv, (c) => { c.fillStyle = "#12060a"; c.fillRect(0, 0, W, H); if (sk && sk.width > 1) c.drawImage(sk, 0, 0, W, sk.clientHeight); });
   if (!sym) return;
-  let W = 1, H = 1, on = true, raf = 0, px = 0, py = 0, tx = 0, ty = 0, cxy = [0, 0, 1];
-  const size = () => { W = hs.clientWidth; H = hs.clientHeight; sym.size(W, H); go(); };
+  let W = 1, H = 1, on = true, raf = 0, px = 0, py = 0, tx = 0, ty = 0, cxy = [0, 0, 1], turn = 0;
+  const size = () => { W = hs.clientWidth; H = hs.clientHeight; go(); };
   const f = (now) => {
     raf = 0; if (!on || d.hidden) return;
     px += (tx - px) * 0.055; py += (ty - py) * 0.055;
@@ -229,7 +229,8 @@ if (hs && GL2) import("./symbol.js" + (new URL(import.meta.url)).search).then(({
     const t = RM ? 0 : now / 1000, tall = TALL.matches, top = tall ? lead.getBoundingClientRect().bottom - hs.getBoundingClientRect().top : 0, room = H - top;
     const h = tall ? Math.min(room * 0.74, W * 0.8) : Math.min(H * 0.6, W * 0.4);
     cxy = [tall ? W / 2 : W * 0.775, tall ? top + room / 2 : H * 0.49, h];
-    sym.render({ x: cxy[0] + px * h * 0.02, y: cxy[1] + py * h * 0.02, h, sep: 0, red: 0, ry: px * 0.32 + Math.sin(t * 0.32) * 0.045, rx: py * 0.2, rz: 0 });
+    turn += ((FINE || RM ? 0 : clamp(scrollY / H)) * 1.1 - turn) * 0.08; const w = sway(t, turn); sym.frame(cxy[0], cxy[1], h);
+    sym.render({ x: cxy[0] + px * h * 0.02, y: cxy[1] + py * h * 0.02, h, sep: 0, red: 0, ry: px * 0.32 + w.ry, rx: py * 0.2 + w.rx, env: w.env, rz: 0 });
     if (!RM) go();
   };
   const go = () => { if (!raf) raf = requestAnimationFrame(f); };

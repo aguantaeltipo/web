@@ -1,13 +1,13 @@
 /* Aguanta el tipo — portada: el símbolo de cristal en su hueco del titular.
-   Respira muy despacio y mira hacia el cursor; los paréntesis nunca se separan. */
-import { createSymbol } from "./symbol.js";
+   Gira muy despacio y mira hacia el cursor (en móvil, responde al scroll); los paréntesis nunca se separan. */
+import { createSymbol, sway } from "./symbol.js";
 
 export function initStage(hero, { RM, FINE }) {
   const title = hero.querySelector(".hero-h"), slot = hero.querySelector(".hero-slot"), lines = Array.from(hero.querySelectorAll(".hl"));
   const silkCv = hero.querySelector(".hero-silk canvas"), cv = hero.querySelector(".sym-cv");
   if (RM) return;
 
-  let W = 1, H = 1, fs = 100, sl = { x: 0, y: 0, h: 100, rz: 0 }, texts = [], fontOK = false, on = true, raf = 0, last = 0;
+  let W = 1, H = 1, fs = 100, sl = { x: 0, y: 0, h: 100, rz: 0 }, texts = [], fontOK = false, on = true, raf = 0, last = 0, turn = 0;
   // lo que el cristal refracta: la seda y el titular
   const sym = createSymbol(cv, (c) => {
     c.fillStyle = "#12060a"; c.fillRect(0, 0, W, H);
@@ -22,9 +22,10 @@ export function initStage(hero, { RM, FINE }) {
   document.fonts.load('700 100px "InterD"').then(() => { fontOK = true; layout(); }).catch(() => {});
 
   function layout() {
-    W = hero.clientWidth; H = hero.clientHeight; sym.size(W, H);
+    W = hero.clientWidth; H = hero.clientHeight;
     const o = hero.getBoundingClientRect(), r = slot.getBoundingClientRect();
     sl = { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, h: r.height, rz: (parseFloat(getComputedStyle(slot).getPropertyValue("--rz")) || 0) * Math.PI / 180 }; // en móvil va inclinado, entre las dos palabras
+    sym.frame(sl.x, sl.y, sl.h);
     fs = parseFloat(getComputedStyle(title).fontSize);
     texts = lines.map((l) => {
       const q = l.getBoundingClientRect();
@@ -45,7 +46,9 @@ export function initStage(hero, { RM, FINE }) {
     if (!on || document.hidden) return;
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016), k = 1 - Math.exp(-dt * 3), t = now / 1000; last = now;
     p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k;
-    sym.render({ x: sl.x + p.x * sl.h * 0.025, y: sl.y + p.y * sl.h * 0.025, h: sl.h, sep: 0, rz: sl.rz, red: 0, ry: p.x * 0.34 + Math.sin(t * 0.32) * 0.045, rx: p.y * 0.2 });
+    turn += ((FINE ? 0 : Math.min(1, scrollY / H)) * 1.1 - turn) * (1 - Math.exp(-dt * 5));
+    const w = sway(t, turn);
+    sym.render({ x: sl.x + p.x * sl.h * 0.025, y: sl.y + p.y * sl.h * 0.025, h: sl.h, sep: 0, rz: sl.rz, red: 0, ry: p.x * 0.34 + w.ry, rx: p.y * 0.2 + w.rx, env: w.env });
     ask();
   }
   function ask() { if (!raf) raf = requestAnimationFrame(frame); }
