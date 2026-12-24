@@ -7,7 +7,7 @@ export function initStage(hero, { RM, FINE }) {
   const silkCv = hero.querySelector(".hero-silk canvas"), cv = hero.querySelector(".sym-cv");
   if (RM) return;
 
-  let W = 1, H = 1, fs = 100, sl = { x: 0, y: 0, h: 100 }, texts = [], fontOK = false, on = true, raf = 0, last = 0;
+  let W = 1, H = 1, fs = 100, sl = { x: 0, y: 0, h: 100, rz: 0 }, texts = [], fontOK = false, on = true, raf = 0, last = 0;
   // lo que el cristal refracta: la seda y el titular
   const sym = createSymbol(cv, (c) => {
     c.fillStyle = "#12060a"; c.fillRect(0, 0, W, H);
@@ -24,7 +24,7 @@ export function initStage(hero, { RM, FINE }) {
   function layout() {
     W = hero.clientWidth; H = hero.clientHeight; sym.size(W, H);
     const o = hero.getBoundingClientRect(), r = slot.getBoundingClientRect();
-    sl = { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, h: r.height };
+    sl = { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, h: r.height, rz: (parseFloat(getComputedStyle(slot).getPropertyValue("--rz")) || 0) * Math.PI / 180 }; // en móvil va inclinado, entre las dos palabras
     fs = parseFloat(getComputedStyle(title).fontSize);
     texts = lines.map((l) => {
       const q = l.getBoundingClientRect();
@@ -45,7 +45,7 @@ export function initStage(hero, { RM, FINE }) {
     if (!on || document.hidden) return;
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016), k = 1 - Math.exp(-dt * 3), t = now / 1000; last = now;
     p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k;
-    sym.render({ x: sl.x + p.x * sl.h * 0.025, y: sl.y + p.y * sl.h * 0.025, h: sl.h, sep: 0, rz: 0, red: 0, ry: p.x * 0.34 + Math.sin(t * 0.32) * 0.045, rx: p.y * 0.2 });
+    sym.render({ x: sl.x + p.x * sl.h * 0.025, y: sl.y + p.y * sl.h * 0.025, h: sl.h, sep: 0, rz: sl.rz, red: 0, ry: p.x * 0.34 + Math.sin(t * 0.32) * 0.045, rx: p.y * 0.2 });
     ask();
   }
   function ask() { if (!raf) raf = requestAnimationFrame(frame); }

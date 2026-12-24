@@ -43,7 +43,7 @@ const rimPoint = (pos, hx, hy, r) => {
 };
 
 export function specular(buttons, opts) {
-  const o = Object.assign({ line: [1, 1, 1], base: [0.55, 0.52, 0.52], intensity: 1, idle: 0.42, size: 14, fade: 40, thickness: 1.5, glow: 1.3, proximity: 260 }, opts || {});
+  const o = Object.assign({ line: [1, 1, 1], base: [0.55, 0.52, 0.52], intensity: 1, idle: 0.42, size: 14, fade: 40, thickness: 1.5, glow: 1.3, proximity: 260, touch: false }, opts || {});
   const gc = document.createElement("canvas"), gl = gc.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true });
   if (!gl) return;
   const U = {}; let lost = false;
@@ -64,8 +64,13 @@ export function specular(buttons, opts) {
     let raf = 0, last = 0, vis = false;
     const rad = () => Math.min(v.w, v.h) / 2;
     const rest = () => { const r = rad(), i = r * (1 - Math.SQRT1_2); return loopAt(i - v.w / 2, v.h / 2 - i, v.w / 2, v.h / 2, r); };
+    // en táctil no hay cursor: el botón se enciende al acercarse al centro de la pantalla y la luz recorre su canto con el scroll
+    const drift = () => {
+      const b = el.getBoundingClientRect(), vh = innerHeight, t = clamp(1.28 - Math.abs(b.top + b.height / 2 - vh * 0.54) / (vh * 0.36), 0, 1);
+      return { spot: wrap(rest() + scrollY / vh * 0.62), near: t * t * (3 - 2 * t) };
+    };
     const aim = () => {
-      if (!ptr.known) return null;
+      if (!ptr.known) return o.touch ? drift() : null;
       const b = el.getBoundingClientRect(), hx = v.w / 2, hy = v.h / 2, x = ptr.x - b.left - b.width / 2, y = b.top + b.height / 2 - ptr.y;
       const dist = Math.hypot(Math.max(Math.abs(x) - hx, 0), Math.max(Math.abs(y) - hy, 0)), t = clamp(1 - dist / o.proximity, 0, 1), near = t * t * (3 - 2 * t), n = loopAt(x, y, hx, hy, rad());
       if (dist > 0) return { spot: n, near };
@@ -105,5 +110,6 @@ export function specular(buttons, opts) {
   gc.addEventListener("webglcontextrestored", () => { lost = false; if (init()) all(); });
   addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse") return; ptr.x = e.clientX; ptr.y = e.clientY; ptr.known = true; all(); }, { passive: true });
   ["pointerup", "pointercancel"].forEach((n) => addEventListener(n, (e) => { if (e.pointerType !== "mouse") { ptr.known = false; all(); } }, { passive: true }));
+  if (o.touch) { addEventListener("scroll", all, { passive: true }); addEventListener("resize", all); }
   document.documentElement.addEventListener("pointerleave", () => { ptr.known = false; all(); });
 }

@@ -358,7 +358,7 @@ export function circularCarousel(root, items, o) {
   root.addEventListener('pointerdown', e => {
     state.suppressClick = false;
     if (!s.draggable || e.button !== 0) return;
-    state.press = { id: e.pointerId, x: e.clientX, y: e.clientY, angle: state.angle, moved: false, origin: 0, samples: [{ time: performance.now(), angle: state.angle }] };
+    state.press = { id: e.pointerId, x: e.clientX, y: e.clientY, angle: state.angle, moved: false, origin: 0, from: state.target ?? nearest(state.angle), samples: [{ time: performance.now(), angle: state.angle }] };
   });
   root.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') { state.pointer.inside = true; updatePointer(e); }
@@ -391,7 +391,11 @@ export function circularCarousel(root, items, o) {
     state.velocity = velocity;
     if (Math.abs(velocity) > 60) state.dir = Math.sign(velocity);
     const coasting = s.autoplay === 'drift' && !(s.pauseOnHover && state.hover && e.pointerType === 'mouse');
-    if (s.snap && !coasting) { const tau = 0.18 + s.momentum * 1.5; state.target = Math.round((state.angle + velocity * tau * 0.55) / s.step) * s.step; }
+    // con el dedo, cada gesto pasa un solo proyecto, sea suave o fuerte
+    if (s.snap && !coasting && e.pointerType !== 'mouse') {
+      const gone = (state.angle - press.from) / s.step, way = Math.abs(velocity) > 20 ? Math.sign(velocity) : Math.abs(gone) > 0.12 ? Math.sign(gone) : 0;
+      state.target = press.from + way * s.step; state.velocity = clamp(velocity, -260, 260); state.holdUntil = performance.now() + 2800;
+    } else if (s.snap && !coasting) { const tau = 0.18 + s.momentum * 1.5; state.target = Math.round((state.angle + velocity * tau * 0.55) / s.step) * s.step; }
     wake();
   };
   root.addEventListener('pointerup', release);

@@ -33,7 +33,7 @@ $$("[data-silk]").forEach((el) => {
 
 /* ── botones con canto de luz (React Bits · SpecularButton) ── */
 const spec = $$("[data-spec]");
-if (GL2 && spec.length) specular(spec);
+if (GL2 && spec.length) specular(spec, FINE ? {} : { touch: !RM, idle: 0.3, intensity: 1.25, glow: 1.9, thickness: 1.7, size: 20, fade: 58 });
 
 /* ── la cabecera se aparta al bajar y vuelve al subir ── */
 let yOld = scrollY;
@@ -174,17 +174,18 @@ if (!RM) $$("[data-say]").forEach((el) => {
 $$("[data-ow]").forEach((sec) => {
   if (RM) return;
   const pin = $(".alc-pin", sec), li = $$(".ow li", sec), hs = li.map((l) => $("h3", l)), ps = li.map((l) => $("p", l)), n = li.length, T = 6 * Math.PI / 180;
-  let row = 90, pos = 0, to = 0, raf = 0, last = 0, live = true;
+  let tall = false, row = 90, pos = 0, to = 0, raf = 0, last = 0, live = true;
   const mode = () => { live = !LOW.matches; sec.classList.toggle("is-live", live); if (!live) hs.concat(ps).forEach((x) => { x.style.transform = x.style.opacity = x.style.filter = x.style.pointerEvents = ""; }); };
   mode(); LOW.addEventListener("change", () => { mode(); size(); });
   const draw = () => live && li.forEach((l, i) => {
-    const q = i - pos, a = Math.abs(q), R = row / T, g = Math.max(-1.5, Math.min(1.5, q * T)), k = Math.max(0, 1 - a * 2.3);
+    // en vertical, del revés: la fase de frente queda abajo, junto a su texto; las siguientes esperan encima; las leídas se desvanecen y vuelven a la cola
+    const p = tall ? ((i - pos + 0.5) % n + n) % n - 0.5 : i - pos, q = tall ? -p : p, a = Math.abs(q), R = row / T, g = Math.max(-1.5, Math.min(1.5, q * T)), k = Math.max(0, 1 - a * 2.3);
     hs[i].style.transform = `translate3d(${(-R * (1 - Math.cos(g))).toFixed(1)}px,calc(${(R * Math.sin(g)).toFixed(1)}px - 50%),0) rotate(${(g * 180 / Math.PI).toFixed(2)}deg) scale(${(1 - 0.16 * Math.min(1, a)).toFixed(4)})`;
-    hs[i].style.opacity = Math.max(0, a < 1 ? 1 - 0.66 * a : 0.34 - 0.15 * (a - 1)).toFixed(3); hs[i].style.filter = a < 0.03 ? "none" : `blur(${Math.min(3.4, a * 1.1).toFixed(2)}px)`;
-    ps[i].style.opacity = k.toFixed(3); ps[i].style.pointerEvents = k < 0.01 ? "none" : ""; ps[i].style.transform = `translate3d(0,calc(${(q * 70).toFixed(1)}px - var(--c,50%)),0)`;
+    hs[i].style.opacity = Math.max(0, tall && p < 0 ? 1 - a * 2.6 : a < 1 ? 1 - 0.66 * a : (0.34 - 0.15 * (a - 1)) * (tall ? Math.min(1, (n - 0.5 - a) * 2) : 1)).toFixed(3); hs[i].style.filter = a < 0.03 ? "none" : `blur(${Math.min(3.4, a * 1.1).toFixed(2)}px)`;
+    ps[i].style.opacity = k.toFixed(3); ps[i].style.pointerEvents = k < 0.01 ? "none" : ""; ps[i].style.transform = `translate3d(0,calc(${(q * (tall ? 26 : 70)).toFixed(1)}px - var(--c,50%)),0)`;
   });
   const step = (now) => { raf = 0; const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; pos += (to - pos) * (1 - Math.exp(-dt / 0.16)); if (Math.abs(to - pos) < 0.001) pos = to; draw(); if (pos !== to) raf = requestAnimationFrame(step); };
-  const size = () => { row = parseFloat(getComputedStyle(hs[0]).fontSize) * 1.62; draw(); };
+  const size = () => { tall = TALL.matches; row = parseFloat(getComputedStyle(hs[0]).fontSize) * 1.62; draw(); };
   hs.forEach((h, i) => h.addEventListener("click", () => { if (!live) return; const r = sec.getBoundingClientRect(), room = r.height - pin.offsetHeight; scrollTo({ top: scrollY + r.top + room * (i + 0.5) / n, behavior: "smooth" }); }));
   fns.push((vh) => {
     if (!live) return; const r = sec.getBoundingClientRect(); if (r.top > vh * 1.2 || r.bottom < -vh * 0.2) return;
@@ -216,7 +217,7 @@ if (pr && !RM) {
 /* ── páginas de servicio: el símbolo entero, de cristal, sobre la seda ── */
 const hs = $("[data-glass]");
 if (hs && GL2) import("./symbol.js" + (new URL(import.meta.url)).search).then(({ createSymbol }) => {
-  const cv = $(".sym-cv", hs), sk = $(".hero-silk canvas", hs), h1 = $("h1", hs);
+  const cv = $(".sym-cv", hs), sk = $(".hero-silk canvas", hs), lead = $(".lead", hs);
   const sym = createSymbol(cv, (c, w, h) => { c.fillStyle = "#12060a"; c.fillRect(0, 0, w, h); if (sk && sk.width > 1) c.drawImage(sk, 0, 0, w, sk.clientHeight); });
   if (!sym) return;
   let W = 1, H = 1, on = true, raf = 0, px = 0, py = 0, tx = 0, ty = 0, cxy = [0, 0, 1];
@@ -224,9 +225,9 @@ if (hs && GL2) import("./symbol.js" + (new URL(import.meta.url)).search).then(({
   const f = (now) => {
     raf = 0; if (!on || d.hidden) return;
     px += (tx - px) * 0.055; py += (ty - py) * 0.055;
-    // en horizontal, a la derecha del titular; en móvil, encima
-    const t = RM ? 0 : now / 1000, tall = TALL.matches, top = 112, room = tall ? h1.getBoundingClientRect().top - hs.getBoundingClientRect().top - top - 28 : H;
-    const h = tall ? Math.max(120, Math.min(room, W * 0.82)) : Math.min(H * 0.6, W * 0.4);
+    // en horizontal, a la derecha del titular; en móvil, debajo del texto
+    const t = RM ? 0 : now / 1000, tall = TALL.matches, top = tall ? lead.getBoundingClientRect().bottom - hs.getBoundingClientRect().top : 0, room = H - top;
+    const h = tall ? Math.min(room * 0.74, W * 0.8) : Math.min(H * 0.6, W * 0.4);
     cxy = [tall ? W / 2 : W * 0.775, tall ? top + room / 2 : H * 0.49, h];
     sym.render({ x: cxy[0] + px * h * 0.02, y: cxy[1] + py * h * 0.02, h, sep: 0, red: 0, ry: px * 0.32 + Math.sin(t * 0.32) * 0.045, rx: py * 0.2, rz: 0 });
     if (!RM) go();
@@ -260,6 +261,15 @@ $$("[data-logos]").forEach((el) => {
   addEventListener("resize", () => { inp.max = max(); size(); });
 });
 
+/* ── casos: en vertical, el color que pasa por el centro de la pantalla se agranda, como con el cursor en el ordenador ── */
+$$("[data-pal]").forEach((el) => {
+  const li = $$("li", el); let old = -1;
+  fns.push((vh) => {
+    const r = el.getBoundingClientRect(), i = !TALL.matches ? -1 : Math.min(li.length - 1, Math.floor(clamp((vh * 0.56 - r.top) / r.height, 0, 0.999) * li.length));
+    if (i === old) return; old = i; li.forEach((l, k) => l.classList.toggle("on", k === i));
+  });
+});
+
 /* ── casos: la paleta copia el color; la tipografía enseña cada letra ── */
 $$("[data-pal] button").forEach((b) => b.addEventListener("click", () => {
   const sp = $("span", b); (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.hex) : Promise.reject()).then(() => { sp.textContent = b.dataset.ok; clearTimeout(b._t); b._t = setTimeout(() => { sp.textContent = b.dataset.hex; }, 1400); }).catch(() => {});
@@ -275,7 +285,20 @@ if (fl && FINE) {
   const w = $(".fl-w", fl);
   fl.addEventListener("pointermove", (e) => { fl.classList.add("open"); w.style.setProperty("--x", (e.clientX - w.getBoundingClientRect().left).toFixed(0) + "px"); });
   fl.addEventListener("pointerleave", () => { fl.classList.remove("open"); w.style.setProperty("--x", "-60%"); });
-} else if (fl && !RM) new IntersectionObserver((es) => fl.classList.toggle("open", es[0].isIntersecting), { rootMargin: "0px 0px -18% 0px" }).observe(fl);
+} else if (fl && !RM) {
+  // sin cursor, la luz va y viene sola por todo el logotipo, paréntesis incluidos
+  const w = $(".fl-w", fl), br = $$(".fl-br", fl); let on = false, raf = 0, t0 = 0;
+  const f = (now) => {
+    raf = 0; if (!on || d.hidden) { t0 = 0; return; } if (!t0) t0 = now;
+    const W = fl.clientWidth, H = fl.clientHeight, k = 0.5 - 0.5 * Math.cos((now - t0) / 1000 * Math.PI * 2 / 8.5), x = W * k, R = H * 1.9;
+    w.style.setProperty("--x", (x - w.offsetLeft).toFixed(1) + "px");
+    br.forEach((b, i) => b.style.setProperty("--k", clamp(1 - Math.abs(x - (i ? W - H * 0.15 : H * 0.15)) / R).toFixed(3)));
+    raf = requestAnimationFrame(f);
+  };
+  const go = () => { if (on && !raf) raf = requestAnimationFrame(f); };
+  new IntersectionObserver((es) => { on = es[0].isIntersecting; fl.classList.toggle("open", on); go(); }, { rootMargin: "0px 0px -6% 0px" }).observe(fl);
+  d.addEventListener("visibilitychange", go);
+}
 
 /* ── menú ── */
 const menu = $("#menu"), mBtn = $(".menu-btn");
