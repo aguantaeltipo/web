@@ -158,7 +158,7 @@ void main() {
   outColor = vec4(result * alpha, alpha);
 }`;
 
-const INTRO_SECONDS = 2.2;
+const INTRO_SECONDS = 1.3;
 const INTRO_RUSH = 1.6;
 const WAVE_LIFE = 1.6;
 const DEFAULT_LIGHT = [-0.55, 0.7];

@@ -122,7 +122,7 @@ html.menu-open .nav-cta.btn-spec,html.menu-closing .nav-cta.btn-spec{background:
 /* mientras llega, oscuro; el degradado rojo fijo queda solo para quien no puede ver la seda */
 .silk{position:absolute;inset:0;overflow:hidden;background:#0f080a}
 .silk.off,.no-js .silk,.no-gl .silk:not(.on){background:radial-gradient(120% 90% at 70% 20%,#7d0912,#2a070b 55%,#12060a)}
-.silk canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s}
+.silk canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s}
 .silk.on canvas{opacity:1}
 .silk::before,.silk::after{content:"";position:absolute;inset-inline:0;z-index:1;pointer-events:none}
 .silk::after{bottom:-1px;height:62%;background:linear-gradient(to top,var(--f))}
@@ -142,7 +142,7 @@ html.menu-open .nav-cta.btn-spec,html.menu-closing .nav-cta.btn-spec{background:
 .hero-foot{grid-row:4;display:flex;align-items:flex-end;justify-content:space-between;gap:32px}
 .hero-foot p{max-width:40ch;font-size:clamp(1.0625rem,1.2vw,1.3rem);line-height:1.45;letter-spacing:-.01em;margin-block:-.36em}
 .sym-cv{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;opacity:0}
-.lit .sym-cv{opacity:1;transition:opacity 1s .7s}.rm .lit .sym-cv{transition:none}
+.lit .sym-cv{opacity:1;transition:opacity .55s .15s}.rm .lit .sym-cv{transition:none}
 .js .hl{animation:hl 1.2s var(--out) both}.js .hl:nth-of-type(n+3){animation-delay:.1s}
 .js.vt .hl{animation-delay:.2s}.js.vt .hl:nth-of-type(n+3){animation-delay:.3s}
 @keyframes hl{from{clip-path:inset(0 0 100% 0);translate:0 .35em}to{clip-path:inset(-20% -20% -30% -20%);translate:0 0}}
