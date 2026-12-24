@@ -259,6 +259,7 @@ html.menu-open .nav-cta.btn-spec,html.menu-closing .nav-cta.btn-spec{background:
 
 /* ── contacto ── */
 .ct{position:relative;padding-block:clamp(130px,14vw,220px) clamp(110px,12vw,190px)}
+.ct-silk canvas,.cta-silk canvas{clip-path:inset(1px 0)} /* sin esto, con la pantalla al 150 % asoma una línea roja en el borde */
 .ct-silk::before,.cta-silk::before{top:-1px;height:44%;background:linear-gradient(to bottom,var(--f))}
 .ct-silk::after{height:44%}
 .ct>.wrap{position:relative;z-index:1}
