@@ -98,6 +98,12 @@ float melt(float dist, float size) {
   return 0.0;
 }
 
+float speck(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
 float smootherstep01(float t) {
   t = clamp(t, 0.0, 1.0);
   return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
@@ -167,6 +173,8 @@ void main() {
   float alpha = uPresence * mask;
   float dark = max(melt(1.0 - vUv.y, uMelt.x), melt(vUv.y, uMelt.y));
   outColor = vec4(result * alpha * (1.0 - dark) + vec3(12.0 / 255.0) * dark, alpha * (1.0 - dark) + dark);
+  // entre el negro de la seda y el del fondo solo hay 12 tonos: sin este grano de un nivel, el fundido se vería a escalones
+  if (uMelt.x + uMelt.y > 0.0) outColor.rgb += (speck(gl_FragCoord.xy) + speck(gl_FragCoord.xy + 71.7) - 1.0) * min(1.0, (1.0 - dark) * 30.0) / 255.0;
 }`;
 
 const INTRO_SECONDS = 1.3;
